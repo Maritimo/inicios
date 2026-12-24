@@ -10,5 +10,11 @@
     "descripcion": "Buscador rápido de inventario conectado a base de datos.",
     "archivo": "paginas/proyecto2.html",
     "etiqueta": "Datos"
+  },
+  {
+    "titulo": "Luz",
+    "descripcion": "Consulta en tiempo real del precio de la luz por horas (PVPC) en España.",
+    "archivo": "paginas/luz.html",
+    "etiqueta": "API Energía"
   }
 ]
