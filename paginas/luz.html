@@ -1,3 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luz | Precio de la luz hoy</title>
+  <style>
+    :root {
+      --bg-dark: #070d19;
+      --bg-card: rgba(15, 28, 52, 0.75);
+      --blue-metallic: #38bdf8;
+      --silver-border: rgba(148, 187, 233, 0.25);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top right, #13294b 0%, var(--bg-dark) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--silver-border);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .btn-back {
+      text-decoration: none;
+      color: var(--blue-metallic);
+      font-weight: 500;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      background: rgba(15, 28, 52, 0.6);
+      transition: 0.2s;
+    }
+
+    .btn-back:hover { background: rgba(56, 189, 248, 0.15); }
+
+    h1 {
+      font-size: 1.8rem;
+      background: linear-gradient(90deg, #f8fafc, #7dd3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .fecha-info { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    /* Resumen superior */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: linear-gradient(145deg, rgba(23, 42, 78, 0.8), rgba(10, 19, 38, 0.9));
+      border: 1px solid var(--silver-border);
+      border-radius: 12px;
+      padding: 1.3rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-card span { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card h2 { font-size: 1.7rem; color: var(--blue-metallic); margin-top: 0.3rem; }
+    .stat-card small { color: var(--text-muted); font-size: 0.85rem; }
+
+    /* Tabla de horas */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--silver-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 0.9rem 1.2rem; border-bottom: 1px solid rgba(148, 187, 233, 0.12); }
+    th { background: rgba(7, 13, 25, 0.65); color: var(--blue-metallic); font-size: 0.85rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+
+    .hora-actual {
+      background: rgba(56, 189, 248, 0.14);
+      border-left: 4px solid var(--blue-metallic);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .valle { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .llano { background: rgba(234, 179, 8, 0.18); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .punta { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    .fuente {
+      margin-top: 1.2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+    .fuente a { color: var(--blue-metallic); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1>Precio de la Luz (PVPC)</h1>
+        <p id="fechaTexto" class="fecha-info">Cargando datos oficiales de hoy...</p>
+      </div>
+      <a href="../index.html" class="btn-back">← Volver al inicio</a>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span>Precio Ahora</span>
+        <h2 id="precioAhora">-- €/kWh</h2>
+        <small id="tramoAhora">--</small>
+      </div>
+      <div class="stat-card">
+        <span>Hora Más Barata</span>
+        <h2 id="precioMin">-- €/kWh</h2>
+        <small id="horaMin">--</small>
+      </div>
+      <div class="stat-card">
+        <span>Media del Día</span>
+        <h2 id="precioMedio">-- €/kWh</h2>
+        <small id="precioMax">Máx: --</small>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Franja Horaria</th>
+            <th>Tramo</th>
+            <th>Precio PVPC</th>
+          </tr>
+        </thead>
+        <tbody id="tablaHoras">
+          <tr><td colspan="3" style="color: var(--text-muted);">Obteniendo precios horarios...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="fuente">Datos: REE / <a href="https://preciluz.com" target="_blank">Preciluz</a> (CC-BY-4.0)</p>
+  </div>
+
   <script>
     function formatoHora(h) {
       const inicio = String(h).padStart(2, '0');
@@ -10,7 +175,7 @@
         const base = 'https://preciluz.com';
         const ruta = '/api/v1/pvpc/hoy.json';
         const res = await fetch(base + ruta);
-        
+
         if (!res.ok) throw new Error('Error HTTP: ' + res.status);
         const data = await res.json();
 
@@ -46,3 +211,5 @@
 
     cargarPrecioLuz();
   </script>
+</body>
+</html>
