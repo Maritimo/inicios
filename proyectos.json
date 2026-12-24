@@ -1,0 +1,14 @@
+[
+  {
+    "titulo": "Sistema de Gestión",
+    "descripcion": "Panel de control interactivo con métricas en tiempo real.",
+    "archivo": "paginas/proyecto1.html",
+    "etiqueta": "Web App"
+  },
+  {
+    "titulo": "Catálogo Digital",
+    "descripcion": "Buscador rápido de inventario conectado a base de datos.",
+    "archivo": "paginas/proyecto2.html",
+    "etiqueta": "Datos"
+  }
+]
