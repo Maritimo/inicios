@@ -173,7 +173,7 @@
     async function cargarPrecioLuz() {
       try {
         const base = 'https://preciluz.com';
-        const ruta = '/api/v1/pvpc/hoy.json';
+        const ruta = '/datos/precio-hoy.json';
         const res = await fetch(base + ruta);
 
         if (!res.ok) throw new Error('Error HTTP: ' + res.status);
