@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo Digital | Proyecto 2</title>
+  <style>
+    :root {
+      --bg-dark: #070d19;
+      --bg-card: rgba(15, 28, 52, 0.75);
+      --blue-metallic: #38bdf8;
+      --silver-border: rgba(148, 187, 233, 0.25);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top right, #13294b 0%, var(--bg-dark) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--silver-border);
+    }
+
+    .btn-back {
+      text-decoration: none;
+      color: var(--blue-metallic);
+      font-weight: 500;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      background: rgba(15, 28, 52, 0.6);
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      background: linear-gradient(90deg, #f8fafc, #7dd3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--silver-border);
+      background: rgba(10, 19, 38, 0.9);
+      color: var(--text-main);
+      font-size: 1rem;
+    }
+
+    .search-box:focus { outline: none; border-color: var(--blue-metallic); }
+
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--silver-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 1rem 1.2rem; border-bottom: 1px solid rgba(148, 187, 233, 0.12); }
+    th { background: rgba(7, 13, 25, 0.6); color: var(--blue-metallic); font-size: 0.85rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(56, 189, 248, 0.06); }
+    .price { font-weight: 600; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h1>Catálogo Digital</h1>
+      <a href="../index.html" class="btn-back">← Volver al inicio</a>
+    </div>
+
+    <input type="text" id="buscador" class="search-box" placeholder="Filtrar por código, producto o categoría..." onkeyup="filtrar()" />
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>Stock</th>
+            <th>Precio</th>
+          </tr>
+        </thead>
+        <tbody id="tablaBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const inventario = [
+      { cod: "HW-101", nombre: "Servidor Rack Pro", cat: "Hardware", stock: 12, precio: "1.250 €" },
+      { cod: "SW-204", nombre: "Licencia Motor SQL", cat: "Software", stock: 45, precio: "320 €" },
+      { cod: "NT-309", nombre: "Switch Fibra 24P", cat: "Redes", stock: 8, precio: "540 €" },
+      { cod: "DB-412", nombre: "Módulo Analítica Cloud", cat: "Datos", stock: 30, precio: "190 €" }
+    ];
+
+    function pintarTabla(datos) {
+      const tbody = document.getElementById('tablaBody');
+      tbody.innerHTML = datos.map(item => `
+        <tr>
+          <td>${item.cod}</td>
+          <td><strong>${item.nombre}</strong></td>
+          <td style="color: var(--text-muted);">${item.cat}</td>
+          <td>${item.stock} uds.</td>
+          <td class="price">${item.precio}</td>
+        </tr>
+      `).join('');
+    }
+
+    function filtrar() {
+      const q = document.getElementById('buscador').value.toLowerCase();
+      const filtrados = inventario.filter(i =>
+        i.cod.toLowerCase().includes(q) ||
+        i.nombre.toLowerCase().includes(q) ||
+        i.cat.toLowerCase().includes(q)
+      );
+      pintarTabla(filtrados);
+    }
+
+    pintarTabla(inventario);
+  </script>
+</body>
+</html>
