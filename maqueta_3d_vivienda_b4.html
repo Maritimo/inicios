@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maqueta 3D — Vivienda B4</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      user-select: none;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <!-- Contenedor principal del visor 3D -->
+  <div id="canvas-container"></div>
+
+  <!-- Cabecera flotante -->
+  <div class="fixed top-4 left-4 right-4 sm:right-auto sm:w-80 glass-panel rounded-2xl p-4 shadow-2xl pointer-events-auto">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <span class="inline-block px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">Plano B4 · 3D</span>
+        <h1 class="text-lg font-bold text-white mt-1 leading-tight">Vivienda B4</h1>
+        <p class="text-xs text-slate-300 mt-0.5">Maqueta interactiva · 67,73 m² útiles</p>
+      </div>
+      <button id="btn-toggle-info" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition text-xs font-medium sm:hidden">
+        Info
+      </button>
+    </div>
+
+    <div id="legend-list" class="mt-3 pt-3 border-t border-slate-700/70 grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+      <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#d6c2a5]"></span> Salón 17,77 m²</div>
+      <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#cbd5e1]"></span> Terraza 10,66 m²</div>
+      <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#c9b394]"></span> Dorm. 1 · 11,97 m²</div>
+      <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#c9b394]"></span> Dorm. 2 · 8,57 m²</div>
+      <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#e2e8f0]"></span> Cocina 7,47 m²</div>
+      <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#bae6fd]"></span> Baños 6,76 m²</div>
+    </div>
+  </div>
+
+  <!-- Controles de cámara inferiores -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 glass-panel rounded-2xl p-1.5 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 max-w-[95vw]">
+    <button data-view="iso" class="cam-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-white shadow transition">Vista 3D</button>
+    <button data-view="top" class="cam-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition">Planta</button>
+    <button data-view="terrace" class="cam-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition">Terraza</button>
+    <button data-view="living" class="cam-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition">Salón</button>
+    <div class="w-px h-5 bg-slate-600/70 mx-1 hidden sm:block"></div>
+    <button id="btn-walls" class="px-3 py-2 rounded-xl text-xs font-medium text-amber-200 hover:bg-white/10 transition">Muros Bajos</button>
+    <button id="btn-reset" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition">Reset</button>
+  </div>
+
+  <!-- Ayuda sutil -->
+  <div class="fixed bottom-4 right-4 hidden lg:block glass-panel rounded-xl px-3 py-2 text-[11px] text-slate-300">
+    Arrastra para girar · Rueda para zoom
+  </div>
+
+  <script>
+    let scene, camera, renderer;
+    let houseGroup, wallsGroup;
+    let wallMeshes = [];
+    let lowWalls = false;
+
+    // Estado de la cámara orbital personalizada
+    const orbit = {
+      target: new THREE.Vector3(0, 0.5, 0),
+      radius: 17,
+      theta: 0.62, // ángulo horizontal
+      phi: 0.92,   // ángulo vertical
+      desiredRadius: 17,
+      desiredTheta: 0.62,
+      desiredPhi: 0.92,
+      desiredTarget: new THREE.Vector3(0, 0.5, 0),
+      isDragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    // Dimensiones aproximadas en metros basadas en la escala gráfica del plano B4
+    // Ancho total ~5.6 m (X de -2.8 a +2.8), Largo total ~14.2 m (Z de -7.1 a +7.1)
+    const WALL_H = 2.5;
+    const WALL_LOW_H = 0.85;
+    const EXT_T = 0.22;
+    const INT_T = 0.11;
+
+    // Materiales compartidos
+    const matWall = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.82, metalness: 0.02 });
+    const matWallExt = new THREE.MeshStandardMaterial({ color: 0x94b8d0, roughness: 0.78, metalness: 0.05 });
+    const matFloorWood = new THREE.MeshStandardMaterial({ color: 0xd9c7ad, roughness: 0.65 });
+    const matFloorTerrace = new THREE.MeshStandardMaterial({ color: 0xbfc7cf, roughness: 0.88 });
+    const matFloorKitchen = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.45 });
+    const matFloorBath = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.35 });
+    const matDarkWood = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.6 });
+    const matSofa = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+    const matBed = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    const matBedSheet = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.85 });
+    const matGlass = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.2 });
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.65 });
+    const matPlant = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 });
+    const matFlower = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.7 });
+
+    function init() {
+      const container = document.getElementById('canvas-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      scene.fog = new THREE.Fog(0x0f172a, 24, 52);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Iluminación
+      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.75);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      dirLight.position.set(10, 18, 12);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(2048, 2048);
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 45;
+      const d = 12;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      // Base/suelo exterior sutil
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(80, 80),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.16;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      houseGroup = new THREE.Group();
+      wallsGroup = new THREE.Group();
+      houseGroup.add(wallsGroup);
+      scene.add(houseGroup);
+
+      buildFloors();
+      buildWalls();
+      buildFurniture();
+      bindEvents();
+      updateCameraImmediate();
+    }
+
+    // Helper para crear losas de suelo
+    function addFloor(w, d, x, z, mat) {
+      const geo = new THREE.BoxGeometry(w, 0.14, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, -0.07, z);
+      mesh.receiveShadow = true;
+      houseGroup.add(mesh);
+    }
+
+    // Helper para crear paredes registrando su altura original
+    function addWall(w, d, x, z, h = WALL_H, isExt = false, customY = null) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, isExt ? matWallExt : matWall);
+      mesh.position.set(x, customY !== null ? customY : h / 2, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData = { fullHeight: h, isLowFixed: h <= 1.2 };
+      wallsGroup.add(mesh);
+      wallMeshes.push(mesh);
+      return mesh;
+    }
+
+    function addBox(w, h, d, x, y, z, mat) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      houseGroup.add(mesh);
+      return mesh;
+    }
+
+    function buildFloors() {
+      // Terraza descubierta (arriba: Z de -7.0 a -4.7)
+      addFloor(5.6, 2.3, 0, -5.85, matFloorTerrace);
+      // Dormitorio 1 (izquierda superior)
+      addFloor(2.6, 4.0, -1.5, -2.7, matFloorWood);
+      // Salón Comedor (derecha superior)
+      addFloor(3.0, 5.8, 1.3, -1.8, matFloorWood);
+      // Baño 1
+      addFloor(1.6, 2.1, -2.0, 0.4, matFloorBath);
+      // Baño 2
+      addFloor(1.6, 2.0, -2.0, 2.45, matFloorBath);
+      // Distribuidor + Hall
+      addFloor(1.4, 3.9, -0.5, 1.85, matFloorWood);
+      addFloor(2.6, 1.6, 0.7, 1.85, matFloorWood);
+      // Dormitorio 2 (izquierda inferior)
+      addFloor(2.6, 3.5, -1.5, 5.2, matFloorWood);
+      // Cocina (derecha inferior)
+      addFloor(2.0, 4.1, 0.9, 4.9, matFloorKitchen);
+    }
+
+    function buildWalls() {
+      // --- PERÍMETRO EXTERIOR ---
+      // Muretes bajos de la terraza
+      addWall(5.6, 0.14, 0, -6.95, 1.05, true);
+      addWall(0.14, 2.3, -2.73, -5.85, 1.05, true);
+      addWall(0.14, 2.3, 2.73, -5.85, 1.05, true);
+
+      // Pared fachada terraza (con huecos para ventanal dormitorio 1 y corredera salón)
+      addWall(1.0, EXT_T, -2.3, -4.7, WALL_H, true);
+      addWall(0.55, EXT_T, -0.22, -4.7, WALL_H, true);
+      addWall(0.5, EXT_T, 2.55, -4.7, WALL_H, true);
+      // Cristales de salida a terraza
+      addBox(1.25, 2.1, 0.06, -1.15, 1.05, -4.7, matGlass);
+      addBox(2.2, 2.1, 0.06, 1.15, 1.05, -4.7, matGlass);
+
+      // Pared izquierda completa
+      addWall(EXT_T, 11.75, -2.7, 1.12, WALL_H, true);
+
+      // Pared derecha (Salón)
+      addWall(EXT_T, 5.85, 2.7, -1.8, WALL_H, true);
+      // Quiebro entrada Hall (B4)
+      addWall(2.0, EXT_T, 1.8, 1.1, WALL_H, true);
+      // Pared derecha Cocina
+      addWall(EXT_T, 4.2, 1.9, 4.9, WALL_H, true);
+
+      // Pared inferior (Dormitorio 2 y Cocina)
+      addWall(1.1, EXT_T, -2.2, 6.95, WALL_H, true);
+      addWall(0.7, EXT_T, -0.1, 6.95, WALL_H, true);
+      addWall(1.0, EXT_T, 1.4, 6.95, WALL_H, true);
+      // Ventana dormitorio 2
+      addBox(1.0, 1.2, 0.06, -1.15, 1.4, 6.95, matGlass);
+
+      // --- TABIQUES INTERIORES ---
+      // División vertical central (Dormitorio 1 / Salón)
+      addWall(INT_T, 5.7, -0.2, -1.85);
+      // División vertical (Baños / Distribuidor)
+      addWall(INT_T, 4.1, -1.2, 1.4);
+      // División vertical (Dormitorio 2 / Cocina)
+      addWall(INT_T, 4.2, -0.2, 4.85);
+
+      // Armario Dormitorio 1
+      addWall(1.6, INT_T, -1.9, -0.75);
+      // División Baño 1 / Baño 2
+      addWall(1.6, INT_T, -2.0, 1.4);
+      // Armario Dormitorio 2
+      addWall(1.6, INT_T, -1.9, 3.5);
+      // División Hall / Salón (parcial)
+      addWall(1.1, INT_T, 1.4, 1.1);
+      // División Hall / Cocina
+      addWall(1.2, INT_T, 1.3, 2.8);
+
+      // Puerta de entrada B4 (en el lado derecho del Hall)
+      const door = addBox(0.08, 2.1, 0.9, 1.9, 1.05, 1.95, matDarkWood);
+      door.rotation.y = 0.5;
+    }
+
+    function buildFurniture() {
+      // --- TERRAZA ---
+      // Escalera de caracol (esquina superior izquierda)
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 16), matMetal);
+      pole.position.set(-2.0, 1.45, -5.85);
+      pole.castShadow = true;
+      houseGroup.add(pole);
+
+      for (let i = 0; i < 12; i++) {
+        const angle = i * 0.45;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.05, 0.24), matMetal);
+        step.position.set(
+          -2.0 + Math.cos(angle) * 0.34,
+          0.22 + i * 0.21,
+          -5.85 + Math.sin(angle) * 0.34
+        );
+        step.rotation.y = -angle;
+        step.castShadow = true;
+        houseGroup.add(step);
+      }
+
+      // Sillones exterior + mesita
+      addBox(0.58, 0.45, 0.58, 1.2, 0.22, -5.75, matDarkWood);
+      addBox(0.58, 0.45, 0.58, 2.15, 0.22, -5.75, matDarkWood);
+      addBox(0.42, 0.4, 0.42, 1.68, 0.2, -5.95, matBed);
+
+      // Planta decorativa
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.3, 12), matDarkWood);
+      pot.position.set(-0.05, 0.15, -5.15);
+      houseGroup.add(pot);
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), matPlant);
+      bush.position.set(-0.05, 0.45, -5.15);
+      houseGroup.add(bush);
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matFlower);
+      flower.position.set(0.1, 0.58, -5.05);
+      houseGroup.add(flower);
+
+      // --- SALÓN COMEDOR ---
+      // Sofá 3 plazas
+      addBox(0.9, 0.42, 2.1, 2.05, 0.21, -3.2, matSofa);
+      addBox(0.2, 0.78, 2.1, 2.42, 0.39, -3.2, matSofa);
+      // Mesa de centro
+      addBox(0.55, 0.36, 1.1, 1.15, 0.18, -3.2, matDarkWood);
+      // Mueble TV
+      addBox(0.42, 0.55, 1.5, 0.12, 0.27, -3.2, matDarkWood);
+      // Sillón individual
+      addBox(0.7, 0.42, 0.7, 1.15, 0.21, -1.9, matSofa);
+      // Mesa comedor + sillas
+      addBox(1.5, 0.06, 0.9, 1.25, 0.74, -0.25, matDarkWood);
+      addBox(0.08, 0.74, 0.08, 0.65, 0.37, -0.6, matDarkWood);
+      addBox(0.08, 0.74, 0.08, 1.85, 0.37, -0.6, matDarkWood);
+      addBox(0.08, 0.74, 0.08, 0.65, 0.37, 0.1, matDarkWood);
+      addBox(0.08, 0.74, 0.08, 1.85, 0.37, 0.1, matDarkWood);
+      [-0.75, -0.25, 0.25].forEach((offset) => {
+        addBox(0.36, 0.45, 0.36, 1.25 + offset, 0.22, -0.82, matSofa);
+        addBox(0.36, 0.45, 0.36, 1.25 + offset, 0.22, 0.32, matSofa);
+      });
+
+      // --- DORMITORIO 1 ---
+      addBox(1.9, 0.45, 1.6, -1.65, 0.22, -3.0, matBed);
+      addBox(1.3, 0.48, 1.6, -1.35, 0.24, -3.0, matBedSheet);
+      addBox(0.4, 0.4, 0.4, -2.35, 0.2, -3.98, matDarkWood);
+      addBox(0.4, 0.4, 0.4, -2.35, 0.2, -2.02, matDarkWood);
+
+      // --- DORMITORIO 2 ---
+      addBox(1.9, 0.45, 1.5, -1.65, 0.22, 5.15, matBed);
+      addBox(1.25, 0.48, 1.5, -1.32, 0.24, 5.15, matBedSheet);
+      addBox(0.4, 0.4, 0.4, -2.35, 0.2, 6.1, matDarkWood);
+
+      // --- COCINA ---
+      // Encimera derecha
+      addBox(0.62, 0.88, 3.6, 1.52, 0.44, 4.95, matBed);
+      addBox(0.64, 0.05, 3.62, 1.52, 0.9, 4.95, matMetal);
+      // Mesa/barra izquierda
+      addBox(0.5, 0.74, 1.15, 0.2, 0.37, 4.85, matBed);
+
+      // --- BAÑOS ---
+      // Baño 1: lavabo, inodoro, ducha
+      addBox(0.45, 0.82, 0.65, -2.35, 0.41, -0.1, matBed);
+      addBox(0.5, 0.42, 0.38, -2.35, 0.21, 0.5, matBed);
+      addBox(0.75, 0.1, 0.75, -2.2, 0.05, 1.0, matGlass);
+      // Baño 2: ducha, inodoro, lavabo
+      addBox(0.75, 0.1, 0.75, -2.2, 0.05, 1.85, matGlass);
+      addBox(0.5, 0.42, 0.38, -2.35, 0.21, 2.45, matBed);
+      addBox(0.45, 0.82, 0.65, -2.35, 0.41, 3.05, matBed);
+    }
+
+    function setCameraView(view) {
+      document.querySelectorAll('.cam-btn').forEach(b => {
+        const active = b.dataset.view === view;
+        b.classList.toggle('bg-sky-500', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-200', !active);
+      });
+
+      if (view === 'iso') {
+        orbit.desiredTarget.set(0, 0.5, 0);
+        orbit.desiredRadius = 17;
+        orbit.desiredTheta = 0.62;
+        orbit.desiredPhi = 0.92;
+      } else if (view === 'top') {
+        orbit.desiredTarget.set(0, 0, 0);
+        orbit.desiredRadius = 21;
+        orbit.desiredTheta = 0;
+        orbit.desiredPhi = 0.12;
+      } else if (view === 'terrace') {
+        orbit.desiredTarget.set(0, 0.6, -5.5);
+        orbit.desiredRadius = 7.5;
+        orbit.desiredTheta = 0.45;
+        orbit.desiredPhi = 1.02;
+      } else if (view === 'living') {
+        orbit.desiredTarget.set(1.2, 0.6, -2.0);
+        orbit.desiredRadius = 7.5;
+        orbit.desiredTheta = -0.6;
+        orbit.desiredPhi = 1.0;
+      }
+    }
+
+    function updateCameraImmediate() {
+      const x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+      const y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
+      const z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+      camera.position.set(x, y, z);
+      camera.lookAt(orbit.target);
+    }
+
+    function bindEvents() {
+      const dom = renderer.domElement;
+
+      // Ratón
+      dom.addEventListener('mousedown', (e) => {
+        orbit.isDragging = true;
+        orbit.lastX = e.clientX;
+        orbit.lastY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { orbit.isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!orbit.isDragging) return;
+        const dx = e.clientX - orbit.lastX;
+        const dy = e.clientY - orbit.lastY;
+        orbit.lastX = e.clientX;
+        orbit.lastY = e.clientY;
+        orbit.desiredTheta -= dx * 0.007;
+        orbit.desiredPhi = Math.max(0.12, Math.min(1.48, orbit.desiredPhi - dy * 0.007));
+      });
+      dom.addEventListener('wheel', (e) => {
+        orbit.desiredRadius = Math.max(5, Math.min(32, orbit.desiredRadius + e.deltaY * 0.01));
+      }, { passive: true });
+
+      // Táctil
+      dom.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          orbit.isDragging = true;
+          orbit.lastX = e.touches[0].clientX;
+          orbit.lastY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      dom.addEventListener('touchend', () => { orbit.isDragging = false; });
+      dom.addEventListener('touchmove', (e) => {
+        if (!orbit.isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - orbit.lastX;
+        const dy = e.touches[0].clientY - orbit.lastY;
+        orbit.lastX = e.touches[0].clientX;
+        orbit.lastY = e.touches[0].clientY;
+        orbit.desiredTheta -= dx * 0.008;
+        orbit.desiredPhi = Math.max(0.12, Math.min(1.48, orbit.desiredPhi - dy * 0.008));
+      }, { passive: true });
+
+      // Botones de cámara
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCameraView(btn.dataset.view));
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => setCameraView('iso'));
+
+      document.getElementById('btn-walls').addEventListener('click', (e) => {
+        lowWalls = !lowWalls;
+        e.target.textContent = lowWalls ? 'Muros Altos' : 'Muros Bajos';
+        wallMeshes.forEach(mesh => {
+          if (mesh.userData.isLowFixed) return;
+          const targetH = lowWalls ? WALL_LOW_H : mesh.userData.fullHeight;
+          const scaleY = targetH / mesh.userData.fullHeight;
+          mesh.scale.y = scaleY;
+          mesh.position.y = targetH / 2;
+        });
+      });
+
+      document.getElementById('btn-toggle-info').addEventListener('click', () => {
+        document.getElementById('legend-list').classList.toggle('hidden');
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      // Interpolación suave de cámara
+      orbit.radius += (orbit.desiredRadius - orbit.radius) * 0.1;
+      orbit.theta += (orbit.desiredTheta - orbit.theta) * 0.1;
+      orbit.phi += (orbit.desiredPhi - orbit.phi) * 0.1;
+      orbit.target.lerp(orbit.desiredTarget, 0.1);
+      updateCameraImmediate();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      init();
+      animate();
+    };
+  </script>
+</body>
+</html>
