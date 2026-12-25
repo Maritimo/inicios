@@ -13,22 +13,73 @@ from PyQt5.QtCore import Qt, QThread, pyqtSignal
 GITHUB_API = "https://api.github.com"
 
 
-# -------------------- HILO: SUBIR CAMBIOS --------------------
-class GitPushWorker(QThread):
+def mask_token(text, token):
+    if token and text:
+        return text.replace(token, "***")
+    return text or ""
+
+
+def inject_token_url(url, token):
+    if token and url.startswith("https://") and "@" not in url.split("https://", 1)[1].split("/", 1)[0]:
+        return url.replace("https://", f"https://{token}@", 1)
+    return url
+
+
+# -------------------- HILO: GIT PUSH / PULL / SYNC --------------------
+class GitSyncWorker(QThread):
     log_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(bool, str)
 
-    def __init__(self, repo_path, commit_message):
+    def __init__(self, repo_path, mode="push", commit_message="", token="", auto_retry_fetch_first=True):
         super().__init__()
         self.repo_path = repo_path
+        self.mode = mode  # "push" | "pull"
         self.commit_message = commit_message
+        self.token = token
+        self.auto_retry_fetch_first = auto_retry_fetch_first
 
-    def run_cmd(self, cmd):
+    def run_cmd(self, cmd, env=None):
         res = subprocess.run(
-            cmd, cwd=self.repo_path,
+            cmd, cwd=self.repo_path, env=env,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=False
         )
         return res.returncode, res.stdout.strip(), res.stderr.strip()
+
+    def get_remote_url(self):
+        code, url, _ = self.run_cmd(["git", "remote", "get-url", "origin"])
+        return url if code == 0 else ""
+
+    def pull_rebase(self, branch):
+        remote_url = self.get_remote_url()
+        target = inject_token_url(remote_url, self.token) if remote_url else "origin"
+        self.log_signal.emit(f"▶ git pull --rebase origin {branch}")
+        code, out, err = self.run_cmd(["git", "pull", "--rebase", target, branch])
+        if out:
+            self.log_signal.emit(mask_token(out, self.token))
+        if err:
+            self.log_signal.emit(mask_token(err, self.token))
+
+        if code != 0:
+            # Abortar rebase incompleto para evitar dejar el árbol en estado roto
+            self.log_signal.emit("⚠ Conflicto o error en rebase. Ejecutando git rebase --abort...")
+            self.run_cmd(["git", "rebase", "--abort"])
+            return False, (
+                "Conflictos al sincronizar (pull --rebase). Se abortó el rebase para proteger tu copia.\n"
+                "Resuelve los conflictos manualmente en consola o tu editor y reintenta."
+            )
+        return True, ""
+
+    def push_branch(self, branch):
+        remote_url = self.get_remote_url()
+        target = inject_token_url(remote_url, self.token) if remote_url else "origin"
+        self.log_signal.emit(f"▶ git push origin {branch}")
+        code, out, err = self.run_cmd(["git", "push", target, branch])
+        combined = f"{out}\n{err}".strip()
+        if out:
+            self.log_signal.emit(mask_token(out, self.token))
+        if err:
+            self.log_signal.emit(mask_token(err, self.token))
+        return code, combined
 
     def run(self):
         try:
@@ -41,10 +92,19 @@ class GitPushWorker(QThread):
             branch = branch or "main"
             self.log_signal.emit(f"▶ Rama activa: {branch}")
 
+            if self.mode == "pull":
+                ok, err_msg = self.pull_rebase(branch)
+                if not ok:
+                    self.finished_signal.emit(False, err_msg)
+                    return
+                self.finished_signal.emit(True, f"Repositorio sincronizado con origin/{branch}.")
+                return
+
+            # Modo push: add -> commit -> push (con reintento automático ante fetch first)
             self.log_signal.emit("▶ git add .")
             code, _, err = self.run_cmd(["git", "add", "."])
             if code != 0:
-                self.finished_signal.emit(False, f"Error en git add:\n{err}")
+                self.finished_signal.emit(False, f"Error en git add:\n{mask_token(err, self.token)}")
                 return
 
             code, status, _ = self.run_cmd(["git", "status", "--porcelain"])
@@ -52,27 +112,44 @@ class GitPushWorker(QThread):
                 self.log_signal.emit(f'▶ git commit -m "{self.commit_message}"')
                 code, out, err = self.run_cmd(["git", "commit", "-m", self.commit_message])
                 if code != 0:
-                    self.finished_signal.emit(False, f"Error en git commit:\n{err or out}")
+                    self.finished_signal.emit(False, f"Error en git commit:\n{mask_token(err or out, self.token)}")
                     return
                 if out:
-                    self.log_signal.emit(out)
+                    self.log_signal.emit(mask_token(out, self.token))
             else:
                 self.log_signal.emit("ℹ Sin cambios nuevos para commit.")
 
-            self.log_signal.emit(f"▶ git push origin {branch}")
-            code, out, err = self.run_cmd(["git", "push", "origin", branch])
-            if code != 0:
-                self.finished_signal.emit(False, f"Error en git push:\n{err or out}")
+            code, combined = self.push_branch(branch)
+            fetch_first_detected = (
+                "fetch first" in combined.lower()
+                or "non-fast-forward" in combined.lower()
+                or "rejected" in combined.lower()
+            )
+
+            if code != 0 and self.auto_retry_fetch_first and fetch_first_detected:
+                self.log_signal.emit("↻ Detectado 'fetch first'. Sincronizando cambios remotos y reintentando push...")
+                ok, err_msg = self.pull_rebase(branch)
+                if not ok:
+                    self.finished_signal.emit(False, err_msg)
+                    return
+
+                code, combined = self.push_branch(branch)
+                if code != 0:
+                    self.finished_signal.emit(False, f"Error en git push tras sincronizar:\n{mask_token(combined, self.token)}")
+                    return
+
+                self.finished_signal.emit(True, "Cambios sincronizados y subidos correctamente.")
                 return
 
-            for line in (out, err):
-                if line:
-                    self.log_signal.emit(line)
+            if code != 0:
+                self.finished_signal.emit(False, f"Error en git push:\n{mask_token(combined, self.token)}")
+                return
+
             self.finished_signal.emit(True, "Cambios subidos correctamente.")
         except FileNotFoundError:
             self.finished_signal.emit(False, "Git no está instalado o no está en el PATH.")
         except Exception as e:
-            self.finished_signal.emit(False, f"Error inesperado: {e}")
+            self.finished_signal.emit(False, f"Error inesperado: {mask_token(str(e), self.token)}")
 
 
 # -------------------- HILO: CLONAR REPOSITORIO --------------------
@@ -88,10 +165,7 @@ class GitCloneWorker(QThread):
 
     def run(self):
         try:
-            url = self.clone_url
-            if self.token and url.startswith("https://"):
-                url = url.replace("https://", f"https://{self.token}@", 1)
-
+            url = inject_token_url(self.clone_url, self.token)
             repo_name = self.clone_url.rstrip("/").split("/")[-1].replace(".git", "")
             target_path = os.path.join(self.dest_dir, repo_name)
 
@@ -101,19 +175,19 @@ class GitCloneWorker(QThread):
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=False
             )
             if res.returncode != 0:
-                msg = (res.stderr or res.stdout or "Error al clonar").replace(self.token, "***") if self.token else (res.stderr or res.stdout)
+                msg = mask_token(res.stderr or res.stdout or "Error al clonar", self.token)
                 self.finished_signal.emit(False, msg.strip(), "")
                 return
 
             if res.stdout.strip():
-                self.log_signal.emit(res.stdout.strip())
+                self.log_signal.emit(mask_token(res.stdout.strip(), self.token))
             if res.stderr.strip():
-                self.log_signal.emit(res.stderr.strip().replace(self.token, "***") if self.token else res.stderr.strip())
+                self.log_signal.emit(mask_token(res.stderr.strip(), self.token))
             self.finished_signal.emit(True, f"Repositorio clonado en:\n{target_path}", target_path)
         except FileNotFoundError:
             self.finished_signal.emit(False, "Git no está instalado o no está en el PATH.", "")
         except Exception as e:
-            self.finished_signal.emit(False, f"Error al clonar: {e}", "")
+            self.finished_signal.emit(False, f"Error al clonar: {mask_token(str(e), self.token)}", "")
 
 
 # -------------------- HILO: API GITHUB --------------------
@@ -177,7 +251,7 @@ class GitHubManagerApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("GitHub Repo Sync Pro")
-        self.setMinimumSize(820, 620)
+        self.setMinimumSize(820, 640)
         self.repos_cache = []
         self.workers = []
         self.init_ui()
@@ -197,7 +271,7 @@ class GitHubManagerApp(QMainWindow):
 
         title = QLabel("GITHUB REPO SYNC PRO")
         title.setObjectName("titleLabel")
-        subtitle = QLabel("Explora, crea, clona y sube repositorios con interfaz oscura azul metalizado")
+        subtitle = QLabel("Explora, crea, clona, sincroniza y sube repositorios con estilo azul metalizado")
         subtitle.setObjectName("subtitleLabel")
         layout.addWidget(title)
         layout.addWidget(subtitle)
@@ -207,7 +281,6 @@ class GitHubManagerApp(QMainWindow):
         sep.setObjectName("separator")
         layout.addWidget(sep)
 
-        # Barra superior: Token de GitHub
         auth_layout = QHBoxLayout()
         auth_label = QLabel("Token GitHub (PAT):")
         auth_label.setObjectName("sectionLabel")
@@ -232,7 +305,6 @@ class GitHubManagerApp(QMainWindow):
         auth_layout.addWidget(self.load_repos_btn)
         layout.addLayout(auth_layout)
 
-        # Pestañas
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs)
 
@@ -240,14 +312,13 @@ class GitHubManagerApp(QMainWindow):
         self.tabs.addTab(self.build_create_tab(), "Crear Repositorio")
         self.tabs.addTab(self.build_push_tab(), "Subir Cambios")
 
-        # Consola de actividad
         log_lbl = QLabel("Registro de actividad")
         log_lbl.setObjectName("sectionLabel")
         layout.addWidget(log_lbl)
 
         self.log_output = QTextEdit()
         self.log_output.setReadOnly(True)
-        self.log_output.setMaximumHeight(150)
+        self.log_output.setMaximumHeight(160)
         layout.addWidget(self.log_output)
 
     def build_repos_tab(self):
@@ -255,12 +326,10 @@ class GitHubManagerApp(QMainWindow):
         lay = QVBoxLayout(tab)
         lay.setSpacing(10)
 
-        filter_lay = QHBoxLayout()
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Filtrar repositorios por nombre...")
         self.search_input.textChanged.connect(self.filter_repos)
-        filter_lay.addWidget(self.search_input)
-        lay.addLayout(filter_lay)
+        lay.addWidget(self.search_input)
 
         self.repo_list = QListWidget()
         self.repo_list.itemSelectionChanged.connect(self.on_repo_selected)
@@ -349,11 +418,24 @@ class GitHubManagerApp(QMainWindow):
         self.commit_input.setPlaceholderText("Ej: Mejoras en el diseño y lógica")
         lay.addWidget(self.commit_input)
 
+        self.auto_sync_chk = QCheckBox("Reintentar automáticamente con pull --rebase si hay 'fetch first'")
+        self.auto_sync_chk.setChecked(True)
+        lay.addWidget(self.auto_sync_chk)
+
+        btn_row = QHBoxLayout()
+        self.pull_btn = QPushButton("⟳  Pull / Sincronizar")
+        self.pull_btn.setObjectName("secondaryBtn")
+        self.pull_btn.setFixedHeight(44)
+        self.pull_btn.clicked.connect(self.pull_changes)
+
         self.push_btn = QPushButton("⬆  Subir cambios al repositorio")
         self.push_btn.setObjectName("primaryBtn")
         self.push_btn.setFixedHeight(44)
         self.push_btn.clicked.connect(self.push_changes)
-        lay.addWidget(self.push_btn)
+
+        btn_row.addWidget(self.pull_btn)
+        btn_row.addWidget(self.push_btn, stretch=1)
+        lay.addLayout(btn_row)
         lay.addStretch()
         return tab
 
@@ -412,7 +494,7 @@ class GitHubManagerApp(QMainWindow):
                 border: 1px solid #58A6FF; border-radius: 7px; color: #FFFFFF; font-weight: 700; padding: 8px 16px;
             }
             #primaryBtn:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4493F8, stop:1 #1F6FEB); }
-            #primaryBtn:disabled { background: #161B22; border-color: #30363D; color: #484F58; }
+            #primaryBtn:disabled, #secondaryBtn:disabled { background: #161B22; border-color: #30363D; color: #484F58; }
         """)
 
     def log(self, msg):
@@ -566,24 +648,48 @@ class GitHubManagerApp(QMainWindow):
         else:
             self.local_status_label.setText("Estado: No contiene carpeta .git")
 
+    def set_sync_buttons_enabled(self, enabled):
+        self.pull_btn.setEnabled(enabled)
+        self.push_btn.setEnabled(enabled)
+
+    def pull_changes(self):
+        path = self.local_path_input.text().strip()
+        if not path or not os.path.isdir(path):
+            QMessageBox.warning(self, "Directorio", "Selecciona un repositorio local válido.")
+            return
+        token = self.token_input.text().strip()
+        self.set_sync_buttons_enabled(False)
+        worker = GitSyncWorker(path, mode="pull", token=token)
+        worker.log_signal.connect(self.log)
+        worker.finished_signal.connect(lambda ok, msg: self.on_sync_finished(ok, msg, clear_commit=False))
+        self.track_worker(worker)
+
     def push_changes(self):
         path = self.local_path_input.text().strip()
         if not path or not os.path.isdir(path):
             QMessageBox.warning(self, "Directorio", "Selecciona un repositorio local válido.")
             return
         msg = self.commit_input.text().strip() or "Actualización automática"
-        self.push_btn.setEnabled(False)
-        worker = GitPushWorker(path, msg)
+        token = self.token_input.text().strip()
+        self.set_sync_buttons_enabled(False)
+        worker = GitSyncWorker(
+            path,
+            mode="push",
+            commit_message=msg,
+            token=token,
+            auto_retry_fetch_first=self.auto_sync_chk.isChecked()
+        )
         worker.log_signal.connect(self.log)
-        worker.finished_signal.connect(self.on_push_finished)
+        worker.finished_signal.connect(lambda ok, msg: self.on_sync_finished(ok, msg, clear_commit=True))
         self.track_worker(worker)
 
-    def on_push_finished(self, ok, msg):
-        self.push_btn.setEnabled(True)
+    def on_sync_finished(self, ok, msg, clear_commit=False):
+        self.set_sync_buttons_enabled(True)
         if ok:
             self.log(f"✔ {msg}")
             QMessageBox.information(self, "Éxito", msg)
-            self.commit_input.clear()
+            if clear_commit:
+                self.commit_input.clear()
         else:
             self.log(f"✖ {msg}")
             QMessageBox.critical(self, "Error", msg)
