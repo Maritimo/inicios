@@ -34,5 +34,11 @@
     "descripcion": "Calculadora interactiva con modelo 3D animado del código de colores de resistencias.",
     "archivo": "paginas/resistencias-3d.html",
     "etiqueta": "Electrónica 3D"
+  },
+  {
+    "titulo": "Ley de Ohm y Sección de Cable",
+    "descripcion": "Calculadora de voltaje, corriente, potencia y calibre de cable según amperios y distancia.",
+    "archivo": "paginas/ley-ohm-cables.html",
+    "etiqueta": "Electricidad"
   }
 ]
