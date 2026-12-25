@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Proyectos Jem-Alchemist</title>
+  <title>Proyectos Jem-Alchemist | Ingeniería Digital & Desarrollo</title>
   <style>
     :root {
-      --bg-dark: #070d19;
-      --bg-card: rgba(15, 28, 52, 0.75);
-      --blue-metallic: #38bdf8;
-      --blue-deep: #1e3a8a;
-      --silver-border: rgba(148, 187, 233, 0.25);
-      --text-main: #f1f5f9;
+      --bg-void: #040811;
+      --bg-deep: #081226;
+      --bg-card: rgba(13, 25, 48, 0.72);
+      --blue-glow: #38bdf8;
+      --blue-metal: #0284c7;
+      --silver-line: rgba(148, 197, 255, 0.22);
+      --silver-bright: rgba(224, 242, 254, 0.45);
+      --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
 
@@ -22,191 +24,474 @@
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
+    html { scroll-behavior: smooth; }
+
     body {
-      background: radial-gradient(circle at top right, #13294b 0%, var(--bg-dark) 55%);
+      background-color: var(--bg-void);
       color: var(--text-main);
       min-height: 100vh;
-      line-height: 1.6;
+      line-height: 1.65;
+      overflow-x: hidden;
+      position: relative;
     }
 
-    /* Barra superior */
+    /* Fondo arquitectónico con retícula metálica y halos de luz */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: radial-gradient(ellipse at 50% 20%, black 35%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 20%, black 35%, transparent 80%);
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    .bg-orb-1 {
+      position: fixed;
+      top: -140px;
+      right: -100px;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(29, 78, 216, 0.28) 0%, transparent 70%);
+      filter: blur(40px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .bg-orb-2 {
+      position: fixed;
+      bottom: -180px;
+      left: -120px;
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, transparent 70%);
+      filter: blur(50px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Barra de navegación superior */
     header {
       position: sticky;
       top: 0;
-      backdrop-filter: blur(12px);
-      background: rgba(7, 13, 25, 0.85);
-      border-bottom: 1px solid var(--silver-border);
-      z-index: 10;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(4, 8, 17, 0.8);
+      border-bottom: 1px solid var(--silver-line);
+      z-index: 20;
     }
 
     nav {
-      max-width: 1050px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 1rem 1.5rem;
+      padding: 0.95rem 1.5rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    .logo {
-      font-weight: 700;
-      font-size: 1.2rem;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 50%, #3b82f6 100%);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+    }
+
+    .brand-text {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 1.2px;
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #38bdf8 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.8rem;
+      align-items: center;
     }
 
     .nav-links a {
-      color: var(--text-main);
+      color: var(--text-muted);
       text-decoration: none;
-      margin-left: 1.5rem;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      font-weight: 500;
       transition: color 0.2s;
     }
 
-    .nav-links a:hover {
-      color: var(--blue-metallic);
-    }
+    .nav-links a:hover { color: var(--text-main); }
 
     main {
-      max-width: 1050px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 2.5rem 1.5rem 4rem;
+      padding: 3rem 1.5rem 5rem;
     }
 
-    /* Tarjetas metálicas */
-    .panel-metal {
-      background: linear-gradient(145deg, rgba(23, 42, 78, 0.8), rgba(10, 19, 38, 0.9));
-      border: 1px solid var(--silver-border);
-      border-radius: 14px;
-      padding: 2rem;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    /* HERO / PRESENTACIÓN ESPECTACULAR */
+    .hero-section {
+      position: relative;
+      background: linear-gradient(155deg, rgba(18, 35, 68, 0.85) 0%, rgba(7, 14, 29, 0.95) 100%);
+      border: 1px solid var(--silver-line);
+      border-radius: 20px;
+      padding: 3.2rem 2.8rem;
+      margin-bottom: 2.2rem;
+      box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      animation: fadeUp 0.7s ease-out;
     }
 
-    /* 1. Bloque Presentación */
-    #presentacion {
-      margin-bottom: 2rem;
+    .hero-section::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--blue-glow), transparent);
+      opacity: 0.7;
     }
 
-    #presentacion h1 {
-      font-size: 2.3rem;
-      margin-bottom: 0.85rem;
-      background: linear-gradient(90deg, #f8fafc, #93c5fd);
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 1.3rem;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      animation: pulse 2s infinite;
+    }
+
+    .hero-section h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.15rem;
+      background: linear-gradient(120deg, #ffffff 15%, #bae6fd 55%, #38bdf8 95%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    #presentacion p {
-      color: var(--text-muted);
-      max-width: 740px;
-      font-size: 1.05rem;
+    .hero-lead {
+      font-size: 1.12rem;
+      color: #cbd5e1;
+      max-width: 780px;
+      margin-bottom: 2rem;
+      font-weight: 400;
     }
 
-    /* 2. Bloque Contacto */
-    #contacto {
-      margin-bottom: 3rem;
+    .hero-lead strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Métricas / Pilares del laboratorio */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      padding-top: 1.6rem;
+      border-top: 1px solid rgba(148, 197, 255, 0.14);
+    }
+
+    .pillar-item {
       display: flex;
-      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .pillar-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--blue-glow);
+      flex-shrink: 0;
+      font-size: 1rem;
+    }
+
+    .pillar-item h3 {
+      font-size: 0.92rem;
+      color: #f1f5f9;
+      margin-bottom: 0.15rem;
+    }
+
+    .pillar-item p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* BLOQUE DE CONTACTO PROFESIONAL */
+    .contact-bar {
+      background: linear-gradient(145deg, rgba(15, 29, 58, 0.78), rgba(8, 16, 33, 0.9));
+      border: 1px solid var(--silver-line);
+      border-radius: 16px;
+      padding: 1.6rem 2.2rem;
+      margin-bottom: 3.2rem;
+      display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      animation: fadeUp 0.85s ease-out;
     }
 
-    #contacto h2 {
-      font-size: 1.25rem;
-      color: #e2e8f0;
+    .contact-info h2 {
+      font-size: 1.2rem;
+      color: #f8fafc;
+      margin-bottom: 0.2rem;
     }
 
-    .contact-items {
+    .contact-info p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .contact-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.8rem;
+      gap: 0.85rem;
     }
 
     .btn-metal {
-      display: inline-block;
-      padding: 0.55rem 1.1rem;
-      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 10px;
       text-decoration: none;
       color: #f8fafc;
       font-size: 0.9rem;
-      font-weight: 500;
-      background: linear-gradient(135deg, #1d4ed8, #0f2956);
+      font-weight: 600;
+      background: linear-gradient(135deg, #1e40af 0%, #0f2956 100%);
       border: 1px solid rgba(125, 211, 252, 0.35);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      transition: transform 0.2s, border-color 0.2s;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: all 0.22s ease;
     }
 
     .btn-metal:hover {
       transform: translateY(-2px);
-      border-color: var(--blue-metallic);
+      border-color: var(--blue-glow);
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #2563eb 0%, #173b7a 100%);
     }
 
-    /* 3. Sección Proyectos dinámicos */
+    /* CABECERA Y FILTRO DE PROYECTOS */
+    .projects-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.6rem;
+    }
+
     .section-title {
-      font-size: 1.5rem;
-      margin-bottom: 1.25rem;
-      color: #e2e8f0;
-      border-left: 4px solid var(--blue-metallic);
-      padding-left: 0.75rem;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
     }
 
+    .section-title::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 26px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #7dd3fc, #0284c7);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+    }
+
+    .count-badge {
+      font-size: 0.8rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue-glow);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 600;
+    }
+
+    .search-input {
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--silver-line);
+      background: rgba(10, 19, 38, 0.85);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      min-width: 240px;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--blue-glow);
+    }
+
+    /* GRID DE TARJETAS DE PROYECTOS */
     .grid-proyectos {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
       gap: 1.5rem;
     }
 
     .card-proyecto {
-      background: var(--bg-card);
-      border: 1px solid var(--silver-border);
-      border-radius: 12px;
-      padding: 1.5rem;
+      position: relative;
+      background: linear-gradient(160deg, rgba(17, 32, 62, 0.82) 0%, rgba(9, 17, 34, 0.94) 100%);
+      border: 1px solid var(--silver-line);
+      border-radius: 16px;
+      padding: 1.65rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
     .card-proyecto:hover {
-      transform: translateY(-4px);
-      border-color: var(--blue-metallic);
-      box-shadow: 0 12px 25px rgba(14, 165, 233, 0.15);
+      transform: translateY(-5px);
+      border-color: var(--silver-bright);
+      box-shadow: 0 18px 35px rgba(2, 132, 199, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
     }
 
     .tag {
-      align-self: flex-start;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      padding: 0.25rem 0.6rem;
+      padding: 0.28rem 0.68rem;
       border-radius: 6px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--blue-metallic);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      margin-bottom: 0.9rem;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .card-index {
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: rgba(148, 163, 184, 0.55);
     }
 
     .card-proyecto h3 {
-      font-size: 1.2rem;
-      margin-bottom: 0.5rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.55rem;
+      color: #f8fafc;
     }
 
     .card-proyecto p {
       color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 1.5rem;
+      font-size: 0.93rem;
+      margin-bottom: 1.6rem;
+      line-height: 1.55;
+    }
+
+    .btn-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 1.1rem;
+      border-radius: 10px;
+      text-decoration: none;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(30, 58, 138, 0.45);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      transition: all 0.2s;
+    }
+
+    .card-proyecto:hover .btn-card {
+      background: linear-gradient(135deg, #1d4ed8, #0369a1);
+      border-color: var(--blue-glow);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(148, 197, 255, 0.12);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 640px) {
+      .hero-section { padding: 2rem 1.4rem; }
+      .contact-bar { padding: 1.4rem; }
+      .nav-links { display: none; }
     }
   </style>
 </head>
 <body>
 
+  <div class="bg-grid"></div>
+  <div class="bg-orb-1"></div>
+  <div class="bg-orb-2"></div>
+
   <header>
     <nav>
-      <div class="logo">JEM-ALCHEMIST</div>
+      <a href="#presentacion" class="brand">
+        <!-- Emblema hexagonal metálico SVG -->
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+          <path d="M16 2L28.5 9.2V22.8L16 30L3.5 22.8V9.2L16 2Z" stroke="url(#gradMetal)" stroke-width="2.2" fill="rgba(56,189,248,0.12)"/>
+          <path d="M16 8L22 19H10L16 8Z" fill="url(#gradMetal)"/>
+          <defs>
+            <linearGradient id="gradMetal" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FFFFFF"/>
+              <stop offset="0.5" stop-color="#38BDF8"/>
+              <stop offset="1" stop-color="#1D4ED8"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-text">JEM-ALCHEMIST</span>
+      </a>
       <div class="nav-links">
-        <a href="#presentacion">Presentación</a>
+        <a href="#presentacion">Laboratorio</a>
         <a href="#contacto">Contacto</a>
         <a href="#proyectos">Proyectos</a>
       </div>
@@ -214,62 +499,132 @@
   </header>
 
   <main>
-    <!-- BLOQUE 1: PRESENTACIÓN -->
-    <section id="presentacion" class="panel-metal">
+    <!-- 1. PRESENTACIÓN PROFESIONAL -->
+    <section id="presentacion" class="hero-section">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        Laboratorio Digital &amp; Desarrollo Web
+      </div>
+
       <h1>Proyectos Jem-Alchemist</h1>
-      <p>
-        Bienvenido a mi laboratorio digital. Este espacio reúne aplicaciones web, herramientas de análisis de datos y utilidades prácticas diseñadas para transformar ideas en soluciones funcionales. Explora el catálogo inferior para probar cada proyecto directamente en tu navegador.
+
+      <p class="hero-lead">
+        Bienvenido a mi plataforma central de desarrollo e innovación aplicada. Este espacio ha sido diseñado para reunir, documentar y desplegar <strong>aplicaciones interactivas, simuladores 3D, herramientas de electrónica y utilidades conectadas a datos en tiempo real</strong>. Cada proyecto nace con un enfoque práctico: transformar conceptos técnicos en soluciones rápidas, visuales y accesibles directamente desde el navegador.
       </p>
+
+      <div class="pillars-grid">
+        <div class="pillar-item">
+          <div class="pillar-icon">⚡</div>
+          <div>
+            <h3>Tiempo Real &amp; APIs</h3>
+            <p>Conexión directa a datos abiertos de energía, meteorología y monitorización.</p>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-icon">🧊</div>
+          <div>
+            <h3>Simulación &amp; 3D</h3>
+            <p>Herramientas visuales interactivas para electrónica y aprendizaje técnico.</p>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-icon">🛠️</div>
+          <div>
+            <h3>Hardware &amp; Web</h3>
+            <p>Integración entre microcontroladores (ESP32), datos y arquitectura ligera.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- BLOQUE 2: CONTACTO -->
-    <section id="contacto" class="panel-metal">
-      <div>
-        <h2>Contacto</h2>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">¿Tienes alguna propuesta, consulta o quieres colaborar en un desarrollo?</p>
+    <!-- 2. CONTACTO -->
+    <section id="contacto" class="contact-bar">
+      <div class="contact-info">
+        <h2>Conecta con Jem-Alchemist</h2>
+        <p>¿Te interesa colaborar en un proyecto, proponer una mejora o realizar alguna consulta técnica?</p>
       </div>
-      <div class="contact-items">
-        <a href="mailto:tuemail@ejemplo.com" class="btn-metal">Email</a>
-        <a href="https://github.com" target="_blank" class="btn-metal">GitHub</a>
-        <a href="https://linkedin.com" target="_blank" class="btn-metal">LinkedIn</a>
+      <div class="contact-actions">
+        <a href="mailto:tuemail@ejemplo.com" class="btn-metal">✉ Email Directo</a>
+        <a href="https://github.com" target="_blank" rel="noopener" class="btn-metal">⌘ GitHub</a>
+        <a href="https://linkedin.com" target="_blank" rel="noopener" class="btn-metal">in LinkedIn</a>
       </div>
     </section>
 
-    <!-- BLOQUE 3: ENTRADAS DE PROYECTO DESDE FICHERO -->
+    <!-- 3. CATÁLOGO DINÁMICO DE PROYECTOS -->
     <section id="proyectos">
-      <h2 class="section-title">Proyectos Disponibles</h2>
+      <div class="projects-header">
+        <h2 class="section-title">
+          Proyectos Publicados
+          <span id="contadorProyectos" class="count-badge">0</span>
+        </h2>
+        <input
+          type="text"
+          id="buscadorProyectos"
+          class="search-input"
+          placeholder="Buscar proyecto o categoría..."
+          onkeyup="filtrarTarjetas()"
+        />
+      </div>
+
       <div id="contenedor-proyectos" class="grid-proyectos">
-        <p style="color: var(--text-muted);">Cargando proyectos...</p>
+        <p style="color: var(--text-muted);">Cargando catálogo de proyectos...</p>
       </div>
     </section>
+
+    <footer>
+      Desarrollado por <strong>Jem-Alchemist</strong> · Alojado en GitHub Pages
+    </footer>
   </main>
 
   <script>
+    let listaProyectos = [];
+
+    function renderizarTarjetas(items) {
+      const contenedor = document.getElementById('contenedor-proyectos');
+      document.getElementById('contadorProyectos').textContent = items.length;
+
+      if (items.length === 0) {
+        contenedor.innerHTML = '<p style="color: var(--text-muted);">No hay proyectos que coincidan con tu búsqueda.</p>';
+        return;
+      }
+
+      contenedor.innerHTML = items.map((item, idx) => `
+        <article class="card-proyecto">
+          <div>
+            <div class="card-top">
+              <span class="tag">${item.etiqueta || 'Proyecto'}</span>
+              <span class="card-index">#${String(idx + 1).padStart(2, '0')}</span>
+            </div>
+            <h3>${item.titulo}</h3>
+            <p>${item.descripcion}</p>
+          </div>
+          <a href="${item.archivo}" class="btn-card">
+            <span>Explorar proyecto</span>
+            <span>→</span>
+          </a>
+        </article>
+      `).join('');
+    }
+
+    function filtrarTarjetas() {
+      const texto = document.getElementById('buscadorProyectos').value.toLowerCase();
+      const filtrados = listaProyectos.filter(p =>
+        p.titulo.toLowerCase().includes(texto) ||
+        p.descripcion.toLowerCase().includes(texto) ||
+        (p.etiqueta && p.etiqueta.toLowerCase().includes(texto))
+      );
+      renderizarTarjetas(filtrados);
+    }
+
     async function cargarProyectos() {
       const contenedor = document.getElementById('contenedor-proyectos');
-
       try {
         const respuesta = await fetch('./proyectos.json');
-        if (!respuesta.ok) throw new Error('No se pudo leer el fichero');
-        const proyectos = await respuesta.json();
-
-        contenedor.innerHTML = '';
-
-        proyectos.forEach(item => {
-          const tarjeta = document.createElement('article');
-          tarjeta.className = 'card-proyecto';
-          tarjeta.innerHTML = `
-            <div>
-              <span class="tag">${item.etiqueta || 'Proyecto'}</span>
-              <h3>${item.titulo}</h3>
-              <p>${item.descripcion}</p>
-            </div>
-            <a href="${item.archivo}" class="btn-metal">Abrir proyecto →</a>
-          `;
-          contenedor.appendChild(tarjeta);
-        });
+        if (!respuesta.ok) throw new Error('No se pudo leer proyectos.json');
+        listaProyectos = await respuesta.json();
+        renderizarTarjetas(listaProyectos);
       } catch (error) {
-        contenedor.innerHTML = '<p style="color: #f87171;">Error al cargar proyectos.json. Asegúrate de abrir la web desde GitHub Pages o un servidor local.</p>';
+        contenedor.innerHTML = '<p style="color: #fca5a5;">Error al cargar proyectos.json. Abre la página desde GitHub Pages o un servidor local.</p>';
       }
     }
 

@@ -22,5 +22,17 @@
     "descripcion": "Temperatura actual, sensación térmica, viento y previsión a 7 días en Mijas.",
     "archivo": "paginas/tiempo-mijas.html",
     "etiqueta": "Clima"
+  },
+  {
+    "titulo": "Cámaras Fuengirola y Mijas",
+    "descripcion": "Directorio centralizado de webcams de costa y cámaras de tráfico en Málaga.",
+    "archivo": "paginas/camaras.html",
+    "etiqueta": "En Directo"
+  },
+  {
+    "titulo": "Resistencias 3D",
+    "descripcion": "Calculadora interactiva con modelo 3D animado del código de colores de resistencias.",
+    "archivo": "paginas/resistencias-3d.html",
+    "etiqueta": "Electrónica 3D"
   }
 ]
