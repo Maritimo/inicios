@@ -1,339 +1,596 @@
+import os
 import sys
 import subprocess
-import os
+import requests
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLineEdit, QLabel, QFileDialog, QTextEdit, QMessageBox,
-    QFrame
+    QFrame, QTabWidget, QListWidget, QListWidgetItem, QCheckBox, QComboBox
 )
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
-from PyQt5.QtGui import QFont
 
 
-# Hilo en segundo plano para ejecutar comandos Git sin congelar la interfaz
-class GitWorker(QThread):
+GITHUB_API = "https://api.github.com"
+
+
+# -------------------- HILO: SUBIR CAMBIOS --------------------
+class GitPushWorker(QThread):
     log_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(bool, str)
 
-    def __init__(self, repo_path, commit_message, branch="main"):
+    def __init__(self, repo_path, commit_message):
         super().__init__()
         self.repo_path = repo_path
         self.commit_message = commit_message
-        self.branch = branch
 
     def run_cmd(self, cmd):
-        result = subprocess.run(
-            cmd,
-            cwd=self.repo_path,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            shell=False
+        res = subprocess.run(
+            cmd, cwd=self.repo_path,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=False
         )
-        return result.returncode, result.stdout.strip(), result.stderr.strip()
+        return res.returncode, res.stdout.strip(), res.stderr.strip()
 
     def run(self):
         try:
-            # 1. Verificar que es un repo git
-            code, out, err = self.run_cmd(["git", "rev-parse", "--is-inside-work-tree"])
+            code, _, _ = self.run_cmd(["git", "rev-parse", "--is-inside-work-tree"])
             if code != 0:
-                self.finished_signal.emit(False, "El directorio seleccionado no es un repositorio Git válido.")
+                self.finished_signal.emit(False, "El directorio no es un repositorio Git válido.")
                 return
 
-            # 2. Detectar rama actual
-            code, branch, err = self.run_cmd(["git", "branch", "--show-current"])
-            if code == 0 and branch:
-                self.branch = branch
-            self.log_signal.emit(f"▶ Rama activa: {self.branch}")
+            code, branch, _ = self.run_cmd(["git", "branch", "--show-current"])
+            branch = branch or "main"
+            self.log_signal.emit(f"▶ Rama activa: {branch}")
 
-            # 3. Git Add
-            self.log_signal.emit("▶ Ejecutando: git add .")
-            code, out, err = self.run_cmd(["git", "add", "."])
+            self.log_signal.emit("▶ git add .")
+            code, _, err = self.run_cmd(["git", "add", "."])
             if code != 0:
                 self.finished_signal.emit(False, f"Error en git add:\n{err}")
                 return
 
-            # 4. Verificar si hay cambios para commit
             code, status, _ = self.run_cmd(["git", "status", "--porcelain"])
-            if not status:
-                self.log_signal.emit("ℹ No hay cambios nuevos para hacer commit. Intentando push...")
-            else:
-                # 5. Git Commit
-                self.log_signal.emit(f'▶ Ejecutando: git commit -m "{self.commit_message}"')
+            if status:
+                self.log_signal.emit(f'▶ git commit -m "{self.commit_message}"')
                 code, out, err = self.run_cmd(["git", "commit", "-m", self.commit_message])
                 if code != 0:
                     self.finished_signal.emit(False, f"Error en git commit:\n{err or out}")
                     return
-                self.log_signal.emit(out)
+                if out:
+                    self.log_signal.emit(out)
+            else:
+                self.log_signal.emit("ℹ Sin cambios nuevos para commit.")
 
-            # 6. Git Push
-            self.log_signal.emit(f"▶ Subiendo cambios a origin/{self.branch}...")
-            code, out, err = self.run_cmd(["git", "push", "origin", self.branch])
+            self.log_signal.emit(f"▶ git push origin {branch}")
+            code, out, err = self.run_cmd(["git", "push", "origin", branch])
             if code != 0:
                 self.finished_signal.emit(False, f"Error en git push:\n{err or out}")
                 return
 
-            if out:
-                self.log_signal.emit(out)
-            if err:
-                self.log_signal.emit(err)  # Git suele imprimir el progreso del push en stderr
-
-            self.finished_signal.emit(True, "Cambios subidos exitosamente al repositorio.")
-
+            for line in (out, err):
+                if line:
+                    self.log_signal.emit(line)
+            self.finished_signal.emit(True, "Cambios subidos correctamente.")
         except FileNotFoundError:
-            self.finished_signal.emit(False, "Git no está instalado o no se encuentra en el PATH del sistema.")
+            self.finished_signal.emit(False, "Git no está instalado o no está en el PATH.")
         except Exception as e:
-            self.finished_signal.emit(False, f"Error inesperado: {str(e)}")
+            self.finished_signal.emit(False, f"Error inesperado: {e}")
 
 
-class GitHubUploaderApp(QMainWindow):
+# -------------------- HILO: CLONAR REPOSITORIO --------------------
+class GitCloneWorker(QThread):
+    log_signal = pyqtSignal(str)
+    finished_signal = pyqtSignal(bool, str, str)
+
+    def __init__(self, clone_url, dest_dir, token=""):
+        super().__init__()
+        self.clone_url = clone_url
+        self.dest_dir = dest_dir
+        self.token = token
+
+    def run(self):
+        try:
+            url = self.clone_url
+            if self.token and url.startswith("https://"):
+                url = url.replace("https://", f"https://{self.token}@", 1)
+
+            repo_name = self.clone_url.rstrip("/").split("/")[-1].replace(".git", "")
+            target_path = os.path.join(self.dest_dir, repo_name)
+
+            self.log_signal.emit(f"▶ Clonando {self.clone_url} en {target_path}...")
+            res = subprocess.run(
+                ["git", "clone", url, target_path],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=False
+            )
+            if res.returncode != 0:
+                msg = (res.stderr or res.stdout or "Error al clonar").replace(self.token, "***") if self.token else (res.stderr or res.stdout)
+                self.finished_signal.emit(False, msg.strip(), "")
+                return
+
+            if res.stdout.strip():
+                self.log_signal.emit(res.stdout.strip())
+            if res.stderr.strip():
+                self.log_signal.emit(res.stderr.strip().replace(self.token, "***") if self.token else res.stderr.strip())
+            self.finished_signal.emit(True, f"Repositorio clonado en:\n{target_path}", target_path)
+        except FileNotFoundError:
+            self.finished_signal.emit(False, "Git no está instalado o no está en el PATH.", "")
+        except Exception as e:
+            self.finished_signal.emit(False, f"Error al clonar: {e}", "")
+
+
+# -------------------- HILO: API GITHUB --------------------
+class GitHubApiWorker(QThread):
+    repos_loaded = pyqtSignal(list)
+    repo_created = pyqtSignal(dict)
+    error_signal = pyqtSignal(str)
+
+    def __init__(self, mode, token, payload=None):
+        super().__init__()
+        self.mode = mode
+        self.token = token
+        self.payload = payload or {}
+
+    def headers(self):
+        return {
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28"
+        }
+
+    def run(self):
+        try:
+            if self.mode == "list":
+                repos = []
+                page = 1
+                while True:
+                    r = requests.get(
+                        f"{GITHUB_API}/user/repos",
+                        headers=self.headers(),
+                        params={"per_page": 100, "page": page, "sort": "updated"},
+                        timeout=20
+                    )
+                    if r.status_code != 200:
+                        self.error_signal.emit(f"Error GitHub ({r.status_code}): {r.text}")
+                        return
+                    batch = r.json()
+                    if not batch:
+                        break
+                    repos.extend(batch)
+                    page += 1
+                self.repos_loaded.emit(repos)
+
+            elif self.mode == "create":
+                r = requests.post(
+                    f"{GITHUB_API}/user/repos",
+                    headers=self.headers(),
+                    json=self.payload,
+                    timeout=20
+                )
+                if r.status_code not in (200, 201):
+                    self.error_signal.emit(f"No se pudo crear ({r.status_code}): {r.text}")
+                    return
+                self.repo_created.emit(r.json())
+        except Exception as e:
+            self.error_signal.emit(f"Error de conexión: {e}")
+
+
+# -------------------- VENTANA PRINCIPAL --------------------
+class GitHubManagerApp(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GitHub Repo Sync")
-        self.setMinimumSize(680, 500)
-        self.worker = None
+        self.setWindowTitle("GitHub Repo Sync Pro")
+        self.setMinimumSize(820, 620)
+        self.repos_cache = []
+        self.workers = []
         self.init_ui()
         self.apply_styles()
 
+    def track_worker(self, w):
+        self.workers.append(w)
+        w.finished.connect(lambda: self.workers.remove(w) if w in self.workers else None)
+        w.start()
+
     def init_ui(self):
-        central_widget = QWidget()
-        self.setCentralWidget(central_widget)
-        main_layout = QVBoxLayout(central_widget)
-        main_layout.setContentsMargins(28, 24, 28, 24)
-        main_layout.setSpacing(18)
+        central = QWidget()
+        self.setCentralWidget(central)
+        layout = QVBoxLayout(central)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(14)
 
-        # Título
-        title = QLabel("GITHUB REPO SYNC")
+        title = QLabel("GITHUB REPO SYNC PRO")
         title.setObjectName("titleLabel")
-        subtitle = QLabel("Gestiona y sube los cambios de tu proyecto local al repositorio remoto")
+        subtitle = QLabel("Explora, crea, clona y sube repositorios con interfaz oscura azul metalizado")
         subtitle.setObjectName("subtitleLabel")
-        main_layout.addWidget(title)
-        main_layout.addWidget(subtitle)
+        layout.addWidget(title)
+        layout.addWidget(subtitle)
 
-        # Línea separadora metálica
-        line = QFrame()
-        line.setFrameShape(QFrame.HLine)
-        line.setObjectName("separator")
-        main_layout.addWidget(line)
+        sep = QFrame()
+        sep.setFrameShape(QFrame.HLine)
+        sep.setObjectName("separator")
+        layout.addWidget(sep)
 
-        # Selector de directorio
-        dir_label = QLabel("Directorio del proyecto (local)")
-        dir_label.setObjectName("sectionLabel")
-        main_layout.addWidget(dir_label)
+        # Barra superior: Token de GitHub
+        auth_layout = QHBoxLayout()
+        auth_label = QLabel("Token GitHub (PAT):")
+        auth_label.setObjectName("sectionLabel")
+        self.token_input = QLineEdit()
+        self.token_input.setEchoMode(QLineEdit.Password)
+        self.token_input.setPlaceholderText("ghp_... (o variable GITHUB_TOKEN)")
+        env_token = os.environ.get("GITHUB_TOKEN", "")
+        if env_token:
+            self.token_input.setText(env_token)
 
-        dir_layout = QHBoxLayout()
-        dir_layout.setSpacing(10)
-        self.path_input = QLineEdit()
-        self.path_input.setPlaceholderText("Selecciona la carpeta de tu repositorio Git...")
-        self.path_input.textChanged.connect(self.check_repo_status)
+        self.toggle_token_btn = QPushButton("Mostrar")
+        self.toggle_token_btn.setObjectName("secondaryBtn")
+        self.toggle_token_btn.clicked.connect(self.toggle_token_visibility)
 
-        self.browse_btn = QPushButton("Buscar...")
-        self.browse_btn.setObjectName("secondaryBtn")
-        self.browse_btn.setCursor(Qt.PointingHandCursor)
-        self.browse_btn.clicked.connect(self.select_directory)
+        self.load_repos_btn = QPushButton("Cargar repositorios")
+        self.load_repos_btn.setObjectName("primaryBtn")
+        self.load_repos_btn.clicked.connect(self.load_repositories)
 
-        dir_layout.addWidget(self.path_input)
-        dir_layout.addWidget(self.browse_btn)
-        main_layout.addLayout(dir_layout)
+        auth_layout.addWidget(auth_label)
+        auth_layout.addWidget(self.token_input)
+        auth_layout.addWidget(self.toggle_token_btn)
+        auth_layout.addWidget(self.load_repos_btn)
+        layout.addLayout(auth_layout)
 
-        # Estado de la rama
-        self.branch_label = QLabel("Estado: Ningún repositorio seleccionado")
-        self.branch_label.setObjectName("statusBadge")
-        main_layout.addWidget(self.branch_label)
+        # Pestañas
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs)
 
-        # Mensaje de commit
-        commit_label = QLabel("Mensaje del commit")
-        commit_label.setObjectName("sectionLabel")
-        main_layout.addWidget(commit_label)
+        self.tabs.addTab(self.build_repos_tab(), "Mis Repositorios")
+        self.tabs.addTab(self.build_create_tab(), "Crear Repositorio")
+        self.tabs.addTab(self.build_push_tab(), "Subir Cambios")
 
-        self.commit_input = QLineEdit()
-        self.commit_input.setPlaceholderText("Ej: Actualización de interfaz y corrección de errores")
-        main_layout.addWidget(self.commit_input)
-
-        # Consola de salida
-        log_label = QLabel("Registro de actividad")
-        log_label.setObjectName("sectionLabel")
-        main_layout.addWidget(log_label)
+        # Consola de actividad
+        log_lbl = QLabel("Registro de actividad")
+        log_lbl.setObjectName("sectionLabel")
+        layout.addWidget(log_lbl)
 
         self.log_output = QTextEdit()
         self.log_output.setReadOnly(True)
-        self.log_output.setPlaceholderText("Aquí aparecerá el progreso de Git...")
-        main_layout.addWidget(self.log_output)
+        self.log_output.setMaximumHeight(150)
+        layout.addWidget(self.log_output)
 
-        # Botón principal de subida
+    def build_repos_tab(self):
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+        lay.setSpacing(10)
+
+        filter_lay = QHBoxLayout()
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Filtrar repositorios por nombre...")
+        self.search_input.textChanged.connect(self.filter_repos)
+        filter_lay.addWidget(self.search_input)
+        lay.addLayout(filter_lay)
+
+        self.repo_list = QListWidget()
+        self.repo_list.itemSelectionChanged.connect(self.on_repo_selected)
+        lay.addWidget(self.repo_list)
+
+        dest_lay = QHBoxLayout()
+        self.clone_dest_input = QLineEdit()
+        self.clone_dest_input.setPlaceholderText("Carpeta destino para bajar/clonar el repositorio...")
+        browse_btn = QPushButton("Destino...")
+        browse_btn.setObjectName("secondaryBtn")
+        browse_btn.clicked.connect(self.select_clone_dest)
+        dest_lay.addWidget(self.clone_dest_input)
+        dest_lay.addWidget(browse_btn)
+        lay.addLayout(dest_lay)
+
+        actions_lay = QHBoxLayout()
+        self.selected_url_label = QLabel("Ningún repositorio seleccionado")
+        self.selected_url_label.setObjectName("statusBadge")
+        self.clone_btn = QPushButton("⬇  Bajar / Clonar repositorio")
+        self.clone_btn.setObjectName("primaryBtn")
+        self.clone_btn.clicked.connect(self.clone_selected_repo)
+        actions_lay.addWidget(self.selected_url_label, stretch=1)
+        actions_lay.addWidget(self.clone_btn)
+        lay.addLayout(actions_lay)
+
+        return tab
+
+    def build_create_tab(self):
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+        lay.setSpacing(12)
+
+        lay.addWidget(self.make_label("Nombre del nuevo repositorio"))
+        self.new_repo_name = QLineEdit()
+        self.new_repo_name.setPlaceholderText("ej: mi-nuevo-proyecto")
+        lay.addWidget(self.new_repo_name)
+
+        lay.addWidget(self.make_label("Descripción (opcional)"))
+        self.new_repo_desc = QLineEdit()
+        self.new_repo_desc.setPlaceholderText("Breve descripción del proyecto")
+        lay.addWidget(self.new_repo_desc)
+
+        row = QHBoxLayout()
+        self.visibility_combo = QComboBox()
+        self.visibility_combo.addItems(["Público", "Privado"])
+        self.init_readme_chk = QCheckBox("Inicializar con README.md")
+        self.init_readme_chk.setChecked(True)
+        self.clone_after_create_chk = QCheckBox("Clonar automáticamente tras crear")
+        self.clone_after_create_chk.setChecked(True)
+        row.addWidget(self.visibility_combo)
+        row.addWidget(self.init_readme_chk)
+        row.addWidget(self.clone_after_create_chk)
+        lay.addLayout(row)
+
+        create_btn = QPushButton("＋  Crear repositorio en GitHub")
+        create_btn.setObjectName("primaryBtn")
+        create_btn.setFixedHeight(42)
+        create_btn.clicked.connect(self.create_repository)
+        lay.addWidget(create_btn)
+        lay.addStretch()
+        return tab
+
+    def build_push_tab(self):
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+        lay.setSpacing(12)
+
+        lay.addWidget(self.make_label("Directorio local del proyecto"))
+        dir_lay = QHBoxLayout()
+        self.local_path_input = QLineEdit()
+        self.local_path_input.setPlaceholderText("Selecciona la carpeta del repositorio...")
+        self.local_path_input.textChanged.connect(self.check_local_repo)
+        browse = QPushButton("Buscar...")
+        browse.setObjectName("secondaryBtn")
+        browse.clicked.connect(self.select_local_dir)
+        dir_lay.addWidget(self.local_path_input)
+        dir_lay.addWidget(browse)
+        lay.addLayout(dir_lay)
+
+        self.local_status_label = QLabel("Estado: Ningún repositorio seleccionado")
+        self.local_status_label.setObjectName("statusBadge")
+        lay.addWidget(self.local_status_label)
+
+        lay.addWidget(self.make_label("Mensaje de commit"))
+        self.commit_input = QLineEdit()
+        self.commit_input.setPlaceholderText("Ej: Mejoras en el diseño y lógica")
+        lay.addWidget(self.commit_input)
+
         self.push_btn = QPushButton("⬆  Subir cambios al repositorio")
         self.push_btn.setObjectName("primaryBtn")
-        self.push_btn.setCursor(Qt.PointingHandCursor)
         self.push_btn.setFixedHeight(44)
-        self.push_btn.clicked.connect(self.start_upload)
-        main_layout.addWidget(self.push_btn)
+        self.push_btn.clicked.connect(self.push_changes)
+        lay.addWidget(self.push_btn)
+        lay.addStretch()
+        return tab
+
+    def make_label(self, text):
+        lbl = QLabel(text)
+        lbl.setObjectName("sectionLabel")
+        return lbl
 
     def apply_styles(self):
         self.setStyleSheet("""
             QMainWindow, QWidget {
                 background-color: #0D1117;
                 color: #E6EDF3;
-                font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+                font-family: "Segoe UI", "Roboto", Arial, sans-serif;
                 font-size: 13px;
             }
-            #titleLabel {
-                font-size: 22px;
-                font-weight: 700;
-                letter-spacing: 2px;
-                color: #58A6FF;
-            }
-            #subtitleLabel {
-                font-size: 12px;
-                color: #8B949E;
-                margin-bottom: 4px;
-            }
+            #titleLabel { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: #58A6FF; }
+            #subtitleLabel { font-size: 12px; color: #8B949E; }
             #separator {
-                border: none;
-                height: 1px;
+                border: none; height: 1px;
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
                     stop:0 #1F6FEB, stop:0.5 #388BFD, stop:1 #161B22);
             }
-            #sectionLabel {
-                font-weight: 600;
-                color: #C9D1D9;
-                font-size: 13px;
-            }
+            #sectionLabel { font-weight: 600; color: #C9D1D9; }
             #statusBadge {
-                color: #79C0FF;
-                font-size: 12px;
-                padding: 4px 10px;
-                background-color: #161B22;
-                border: 1px solid #1F3A5F;
-                border-radius: 6px;
+                color: #79C0FF; font-size: 12px; padding: 6px 10px;
+                background-color: #161B22; border: 1px solid #1F3A5F; border-radius: 6px;
             }
-            QLineEdit {
-                background-color: #161B22;
-                border: 1px solid #30363D;
-                border-radius: 6px;
-                padding: 9px 12px;
-                color: #E6EDF3;
-                selection-background-color: #1F6FEB;
+            QLineEdit, QComboBox, QListWidget {
+                background-color: #161B22; border: 1px solid #30363D;
+                border-radius: 6px; padding: 8px 10px; color: #E6EDF3;
             }
-            QLineEdit:focus {
-                border: 1px solid #388BFD;
-                background-color: #131922;
-            }
+            QLineEdit:focus, QComboBox:focus { border: 1px solid #388BFD; }
+            QListWidget::item:selected { background-color: #1F6FEB; color: #FFFFFF; }
             QTextEdit {
-                background-color: #090C10;
-                border: 1px solid #21262D;
-                border-radius: 6px;
-                padding: 10px;
-                color: #A5D6FF;
-                font-family: "Consolas", "Courier New", monospace;
-                font-size: 12px;
+                background-color: #090C10; border: 1px solid #21262D; border-radius: 6px;
+                padding: 8px; color: #A5D6FF; font-family: "Consolas", monospace; font-size: 12px;
             }
+            QTabWidget::pane {
+                border: 1px solid #21262D; border-radius: 8px; background: #0D1117; padding: 10px;
+            }
+            QTabBar::tab {
+                background: #161B22; color: #8B949E; padding: 9px 18px;
+                border: 1px solid #21262D; border-bottom: none; border-top-left-radius: 6px; border-top-right-radius: 6px;
+                margin-right: 4px;
+            }
+            QTabBar::tab:selected { background: #1C2636; color: #58A6FF; font-weight: 600; border-color: #388BFD; }
             #secondaryBtn {
-                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #21262D, stop:1 #161B22);
-                border: 1px solid #30363D;
-                border-radius: 6px;
-                padding: 9px 18px;
-                color: #C9D1D9;
-                font-weight: 600;
+                background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #21262D, stop:1 #161B22);
+                border: 1px solid #30363D; border-radius: 6px; padding: 8px 14px; color: #C9D1D9; font-weight: 600;
             }
-            #secondaryBtn:hover {
-                border: 1px solid #58A6FF;
-                color: #FFFFFF;
-                background: #1C2636;
-            }
-            #secondaryBtn:pressed {
-                background: #111924;
-            }
+            #secondaryBtn:hover { border: 1px solid #58A6FF; color: #FFFFFF; }
             #primaryBtn {
                 background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                     stop:0 #2F81F7, stop:0.5 #1F6FEB, stop:1 #1651B5);
-                border: 1px solid #58A6FF;
-                border-radius: 8px;
-                color: #FFFFFF;
-                font-size: 14px;
-                font-weight: 700;
-                letter-spacing: 0.5px;
+                border: 1px solid #58A6FF; border-radius: 7px; color: #FFFFFF; font-weight: 700; padding: 8px 16px;
             }
-            #primaryBtn:hover {
-                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #4493F8, stop:0.5 #2F81F7, stop:1 #1F6FEB);
-                border: 1px solid #79C0FF;
-            }
-            #primaryBtn:pressed {
-                background: #1651B5;
-            }
-            #primaryBtn:disabled {
-                background: #161B22;
-                border: 1px solid #30363D;
-                color: #484F58;
-            }
+            #primaryBtn:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4493F8, stop:1 #1F6FEB); }
+            #primaryBtn:disabled { background: #161B22; border-color: #30363D; color: #484F58; }
         """)
 
-    def select_directory(self):
-        folder = QFileDialog.getExistingDirectory(self, "Seleccionar directorio del repositorio")
-        if folder:
-            self.path_input.setText(folder)
+    def log(self, msg):
+        self.log_output.append(msg)
 
-    def check_repo_status(self):
-        path = self.path_input.text().strip()
-        if not path or not os.path.isdir(path):
-            self.branch_label.setText("Estado: Ningún repositorio seleccionado")
-            return
+    def get_token(self):
+        token = self.token_input.text().strip()
+        if not token:
+            QMessageBox.warning(self, "Token requerido", "Ingresa tu Personal Access Token de GitHub.")
+            return None
+        return token
 
-        git_dir = os.path.join(path, ".git")
-        if os.path.isdir(git_dir):
-            try:
-                res = subprocess.run(
-                    ["git", "branch", "--show-current"],
-                    cwd=path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-                )
-                branch = res.stdout.strip() or "desconocida"
-                self.branch_label.setText(f"Estado: Repositorio válido  |  Rama activa: {branch}")
-            except Exception:
-                self.branch_label.setText("Estado: Repositorio detectado")
+    def toggle_token_visibility(self):
+        if self.token_input.echoMode() == QLineEdit.Password:
+            self.token_input.setEchoMode(QLineEdit.Normal)
+            self.toggle_token_btn.setText("Ocultar")
         else:
-            self.branch_label.setText("Estado: La carpeta seleccionada no contiene un repositorio .git")
+            self.token_input.setEchoMode(QLineEdit.Password)
+            self.toggle_token_btn.setText("Mostrar")
 
-    def log(self, message):
-        self.log_output.append(message)
+    def load_repositories(self):
+        token = self.get_token()
+        if not token:
+            return
+        self.log("▶ Consultando repositorios en GitHub...")
+        worker = GitHubApiWorker("list", token)
+        worker.repos_loaded.connect(self.on_repos_loaded)
+        worker.error_signal.connect(self.on_api_error)
+        self.track_worker(worker)
 
-    def start_upload(self):
-        repo_path = self.path_input.text().strip()
-        commit_msg = self.commit_input.text().strip()
+    def on_repos_loaded(self, repos):
+        self.repos_cache = repos
+        self.filter_repos()
+        self.log(f"✔ Se cargaron {len(repos)} repositorios.")
 
-        if not repo_path or not os.path.isdir(repo_path):
-            QMessageBox.warning(self, "Atención", "Por favor, selecciona un directorio válido.")
+    def filter_repos(self):
+        query = self.search_input.text().strip().lower()
+        self.repo_list.clear()
+        for repo in self.repos_cache:
+            name = repo.get("full_name", "")
+            if query and query not in name.lower():
+                continue
+            vis = "🔒 Privado" if repo.get("private") else "🌐 Público"
+            item = QListWidgetItem(f"{name}   [{vis}]")
+            item.setData(Qt.UserRole, repo)
+            self.repo_list.addItem(item)
+
+    def on_repo_selected(self):
+        items = self.repo_list.selectedItems()
+        if not items:
+            self.selected_url_label.setText("Ningún repositorio seleccionado")
+            return
+        repo = items[0].data(Qt.UserRole)
+        self.selected_url_label.setText(repo.get("clone_url", ""))
+
+    def select_clone_dest(self):
+        folder = QFileDialog.getExistingDirectory(self, "Seleccionar carpeta destino")
+        if folder:
+            self.clone_dest_input.setText(folder)
+
+    def clone_selected_repo(self):
+        items = self.repo_list.selectedItems()
+        if not items:
+            QMessageBox.warning(self, "Selección", "Selecciona un repositorio de la lista.")
+            return
+        dest = self.clone_dest_input.text().strip()
+        if not dest or not os.path.isdir(dest):
+            QMessageBox.warning(self, "Carpeta", "Selecciona una carpeta destino válida.")
             return
 
-        if not commit_msg:
-            commit_msg = "Actualización automática"
+        repo = items[0].data(Qt.UserRole)
+        url = repo.get("clone_url")
+        token = self.token_input.text().strip()
+        self.clone_btn.setEnabled(False)
+        worker = GitCloneWorker(url, dest, token)
+        worker.log_signal.connect(self.log)
+        worker.finished_signal.connect(self.on_clone_finished)
+        self.track_worker(worker)
 
-        self.log_output.clear()
+    def on_clone_finished(self, ok, msg, target_path):
+        self.clone_btn.setEnabled(True)
+        if ok:
+            self.local_path_input.setText(target_path)
+            self.log(f"✔ {msg}")
+            QMessageBox.information(self, "Clonado", msg)
+        else:
+            self.log(f"✖ {msg}")
+            QMessageBox.critical(self, "Error al clonar", msg)
+
+    def create_repository(self):
+        token = self.get_token()
+        if not token:
+            return
+        name = self.new_repo_name.text().strip()
+        if not name:
+            QMessageBox.warning(self, "Nombre requerido", "Escribe un nombre para el repositorio.")
+            return
+
+        payload = {
+            "name": name,
+            "description": self.new_repo_desc.text().strip(),
+            "private": self.visibility_combo.currentText() == "Privado",
+            "auto_init": self.init_readme_chk.isChecked(),
+        }
+        self.log(f"▶ Creando repositorio '{name}'...")
+        worker = GitHubApiWorker("create", token, payload)
+        worker.repo_created.connect(self.on_repo_created)
+        worker.error_signal.connect(self.on_api_error)
+        self.track_worker(worker)
+
+    def on_repo_created(self, repo):
+        full_name = repo.get("full_name")
+        clone_url = repo.get("clone_url")
+        self.log(f"✔ Repositorio creado: {full_name}")
+        QMessageBox.information(self, "Creado", f"Repositorio creado:\n{full_name}")
+        self.repos_cache.insert(0, repo)
+        self.filter_repos()
+
+        if self.clone_after_create_chk.isChecked():
+            dest = self.clone_dest_input.text().strip()
+            if not dest:
+                dest = QFileDialog.getExistingDirectory(self, "Elegir carpeta para clonar el nuevo repo")
+            if dest and os.path.isdir(dest):
+                self.clone_dest_input.setText(dest)
+                worker = GitCloneWorker(clone_url, dest, self.token_input.text().strip())
+                worker.log_signal.connect(self.log)
+                worker.finished_signal.connect(self.on_clone_finished)
+                self.track_worker(worker)
+
+    def on_api_error(self, err):
+        self.log(f"✖ {err}")
+        QMessageBox.critical(self, "Error GitHub API", err)
+
+    def select_local_dir(self):
+        folder = QFileDialog.getExistingDirectory(self, "Seleccionar directorio local")
+        if folder:
+            self.local_path_input.setText(folder)
+
+    def check_local_repo(self):
+        path = self.local_path_input.text().strip()
+        if not path or not os.path.isdir(path):
+            self.local_status_label.setText("Estado: Ningún repositorio seleccionado")
+            return
+        if os.path.isdir(os.path.join(path, ".git")):
+            res = subprocess.run(
+                ["git", "branch", "--show-current"],
+                cwd=path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
+            branch = res.stdout.strip() or "desconocida"
+            self.local_status_label.setText(f"Estado: Repositorio válido  |  Rama: {branch}")
+        else:
+            self.local_status_label.setText("Estado: No contiene carpeta .git")
+
+    def push_changes(self):
+        path = self.local_path_input.text().strip()
+        if not path or not os.path.isdir(path):
+            QMessageBox.warning(self, "Directorio", "Selecciona un repositorio local válido.")
+            return
+        msg = self.commit_input.text().strip() or "Actualización automática"
         self.push_btn.setEnabled(False)
-        self.browse_btn.setEnabled(False)
-        self.push_btn.setText("Subiendo cambios...")
+        worker = GitPushWorker(path, msg)
+        worker.log_signal.connect(self.log)
+        worker.finished_signal.connect(self.on_push_finished)
+        self.track_worker(worker)
 
-        self.worker = GitWorker(repo_path, commit_msg)
-        self.worker.log_signal.connect(self.log)
-        self.worker.finished_signal.connect(self.on_upload_finished)
-        self.worker.start()
-
-    def on_upload_finished(self, success, message):
+    def on_push_finished(self, ok, msg):
         self.push_btn.setEnabled(True)
-        self.browse_btn.setEnabled(True)
-        self.push_btn.setText("⬆  Subir cambios al repositorio")
-
-        if success:
-            self.log(f"\n✔ {message}")
-            QMessageBox.information(self, "Éxito", message)
+        if ok:
+            self.log(f"✔ {msg}")
+            QMessageBox.information(self, "Éxito", msg)
             self.commit_input.clear()
         else:
-            self.log(f"\n✖ {message}")
-            QMessageBox.critical(self, "Error", message)
+            self.log(f"✖ {msg}")
+            QMessageBox.critical(self, "Error", msg)
 
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    window = GitHubUploaderApp()
-    window.show()
+    win = GitHubManagerApp()
+    win.show()
     sys.exit(app.exec_())
