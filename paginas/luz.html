@@ -172,8 +172,11 @@
 
     async function cargarPrecioLuz() {
       try {
-        const res = await fetch('https://preciluz.com');
-        if (!res.ok) throw new Error('Error al consultar la API');
+        const base = 'https://preciluz.com';
+        const ruta = '/datos/precio-hoy.json';
+        const res = await fetch(base + ruta);
+
+        if (!res.ok) throw new Error('Error HTTP: ' + res.status);
         const data = await res.json();
 
         const horaActual = new Date().getHours();
@@ -202,7 +205,7 @@
         }).join('');
       } catch (err) {
         document.getElementById('tablaHoras').innerHTML =
-          '<tr><td colspan="3" style="color: #fca5a5;">No se pudieron cargar los datos en este momento.</td></tr>';
+          `<tr><td colspan="3" style="color: #fca5a5;">Error al conectar con los datos (${err.message}).</td></tr>`;
       }
     }
 
