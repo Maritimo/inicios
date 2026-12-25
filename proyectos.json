@@ -52,6 +52,5 @@
   "descripcion": "Panel de control Web Bluetooth para ESP32-C3 con LED, OLED, BMP280 y alertas de pulsador.",
   "archivo": "paginas/esp32-ble.html",
   "etiqueta": "MicroPython BLE"
-}
-
+  }
 ]
