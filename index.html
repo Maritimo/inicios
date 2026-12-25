@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi Portafolio | Proyectos</title>
+  <title>Proyectos Jem-Alchemist</title>
   <style>
     :root {
       --bg-dark: #070d19;
@@ -90,8 +90,8 @@
     }
 
     #presentacion h1 {
-      font-size: 2.2rem;
-      margin-bottom: 0.75rem;
+      font-size: 2.3rem;
+      margin-bottom: 0.85rem;
       background: linear-gradient(90deg, #f8fafc, #93c5fd);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -99,7 +99,7 @@
 
     #presentacion p {
       color: var(--text-muted);
-      max-width: 680px;
+      max-width: 740px;
       font-size: 1.05rem;
     }
 
@@ -204,7 +204,7 @@
 
   <header>
     <nav>
-      <div class="logo">PORTAFOLIO // DEV</div>
+      <div class="logo">JEM-ALCHEMIST</div>
       <div class="nav-links">
         <a href="#presentacion">Presentación</a>
         <a href="#contacto">Contacto</a>
@@ -216,18 +216,17 @@
   <main>
     <!-- BLOQUE 1: PRESENTACIÓN -->
     <section id="presentacion" class="panel-metal">
-      <h1>Hola, soy Jem-Alchemist</h1>
+      <h1>Proyectos Jem-Alchemist</h1>
       <p>
-        Bienvenido a mi espacio en GitHub. Aquí recopilo mis desarrollos, herramientas y experimentos web.
-        Explora los proyectos cargados más abajo para abrir cada aplicación directamente.
+        Bienvenido a mi laboratorio digital. Este espacio reúne aplicaciones web, herramientas de análisis de datos y utilidades prácticas diseñadas para transformar ideas en soluciones funcionales. Explora el catálogo inferior para probar cada proyecto directamente en tu navegador.
       </p>
     </section>
 
     <!-- BLOQUE 2: CONTACTO -->
     <section id="contacto" class="panel-metal">
       <div>
-        <h2>Contacto directo</h2>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">¿Quieres colaborar o comentar algún proyecto?</p>
+        <h2>Contacto</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">¿Tienes alguna propuesta, consulta o quieres colaborar en un desarrollo?</p>
       </div>
       <div class="contact-items">
         <a href="mailto:tuemail@ejemplo.com" class="btn-metal">Email</a>
@@ -238,7 +237,7 @@
 
     <!-- BLOQUE 3: ENTRADAS DE PROYECTO DESDE FICHERO -->
     <section id="proyectos">
-      <h2 class="section-title">Proyectos</h2>
+      <h2 class="section-title">Proyectos Disponibles</h2>
       <div id="contenedor-proyectos" class="grid-proyectos">
         <p style="color: var(--text-muted);">Cargando proyectos...</p>
       </div>
@@ -265,7 +264,7 @@
               <h3>${item.titulo}</h3>
               <p>${item.descripcion}</p>
             </div>
-            <a href="${item.archivo}" class="btn-metal">Abrir página →</a>
+            <a href="${item.archivo}" class="btn-metal">Abrir proyecto →</a>
           `;
           contenedor.appendChild(tarjeta);
         });

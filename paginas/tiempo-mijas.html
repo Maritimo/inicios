@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiempo en Mijas | Jem-Alchemist</title>
+  <style>
+    :root {
+      --bg-dark: #070d19;
+      --bg-card: rgba(15, 28, 52, 0.75);
+      --blue-metallic: #38bdf8;
+      --silver-border: rgba(148, 187, 233, 0.25);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top right, #13294b 0%, var(--bg-dark) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--silver-border);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .btn-back {
+      text-decoration: none;
+      color: var(--blue-metallic);
+      font-weight: 500;
+      padding: 0.45rem 0.9rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      background: rgba(15, 28, 52, 0.6);
+      transition: 0.2s;
+    }
+
+    .btn-back:hover { background: rgba(56, 189, 248, 0.15); }
+
+    h1 {
+      font-size: 1.8rem;
+      background: linear-gradient(90deg, #f8fafc, #7dd3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitulo { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    /* Tarjetas actuales */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: linear-gradient(145deg, rgba(23, 42, 78, 0.8), rgba(10, 19, 38, 0.9));
+      border: 1px solid var(--silver-border);
+      border-radius: 12px;
+      padding: 1.3rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-card span { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card h2 { font-size: 1.8rem; color: var(--blue-metallic); margin-top: 0.3rem; }
+    .stat-card small { color: var(--text-muted); font-size: 0.85rem; }
+
+    /* Tabla de previsión */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--silver-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 0.95rem 1.2rem; border-bottom: 1px solid rgba(148, 187, 233, 0.12); }
+    th { background: rgba(7, 13, 25, 0.65); color: var(--blue-metallic); font-size: 0.85rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(56, 189, 248, 0.06); }
+
+    .temp-max { color: #fca5a5; font-weight: 600; }
+    .temp-min { color: #7dd3fc; font-weight: 600; }
+
+    .fuente {
+      margin-top: 1.2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+    .fuente a { color: var(--blue-metallic); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1>El Tiempo en Mijas</h1>
+        <p id="estadoCielo" class="subtitulo">Consultando estación meteorológica...</p>
+      </div>
+      <a href="../index.html" class="btn-back">← Volver al inicio</a>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span>Temperatura Actual</span>
+        <h2 id="tempActual">-- °C</h2>
+        <small id="sensacionTermica">Sensación: -- °C</small>
+      </div>
+      <div class="stat-card">
+        <span>Humedad Relativa</span>
+        <h2 id="humedad">-- %</h2>
+        <small>Mijas, Málaga</small>
+      </div>
+      <div class="stat-card">
+        <span>Viento</span>
+        <h2 id="viento">-- km/h</h2>
+        <small id="lluviaHoy">Prob. lluvia hoy: --%</small>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Día</th>
+            <th>Estado</th>
+            <th>Mín / Máx</th>
+            <th>Prob. Lluvia</th>
+          </tr>
+        </thead>
+        <tbody id="tablaDias">
+          <tr><td colspan="4" style="color: var(--text-muted);">Cargando previsión de 7 días...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="fuente">Datos meteorológicos: <a href="https://open-meteo.com" target="_blank">Open-Meteo</a></p>
+  </div>
+
+  <script>
+    function describirCodigoWMO(code) {
+      const codigos = {
+        0: '☀️ Despejado',
+        1: '🌤️ Mayormente despejado',
+        2: '⛅ Parcialmente nublado',
+        3: '☁️ Nublado',
+        45: '🌫️ Niebla',
+        48: '🌫️ Niebla con escarcha',
+        51: '🌦️ Llovizna ligera',
+        53: '🌦️ Llovizna moderada',
+        55: '🌧️ Llovizna densa',
+        61: '🌧️ Lluvia débil',
+        63: '🌧️ Lluvia moderada',
+        65: '🌧️ Lluvia fuerte',
+        80: '🌦️ Chubascos leves',
+        81: '🌧️ Chubascos moderados',
+        82: '⛈️ Chubascos violentos',
+        95: '⛈️ Tormenta'
+      };
+      return codigos[code] || '🌤️ Variable';
+    }
+
+    function formatearFecha(fechaStr) {
+      const opciones = { weekday: 'long', day: 'numeric', month: 'short' };
+      const fecha = new Date(fechaStr + 'T12:00:00');
+      const texto = fecha.toLocaleDateString('es-ES', opciones);
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
+    async function cargarTiempoMijas() {
+      try {
+        const lat = 36.5956;
+        const lon = -4.6372;
+        const base = 'https://api.open-meteo.com/v1/forecast';
+        const params = `?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FMadrid`;
+
+        const res = await fetch(base + params);
+        if (!res.ok) throw new Error('Error HTTP: ' + res.status);
+        const data = await res.json();
+
+        // Datos actuales
+        const actual = data.current;
+        document.getElementById('estadoCielo').textContent = `Ahora mismo: ${describirCodigoWMO(actual.weather_code)}`;
+        document.getElementById('tempActual').textContent = `${Math.round(actual.temperature_2m)} °C`;
+        document.getElementById('sensacionTermica').textContent = `Sensación: ${Math.round(actual.apparent_temperature)} °C`;
+        document.getElementById('humedad').textContent = `${actual.relative_humidity_2m} %`;
+        document.getElementById('viento').textContent = `${Math.round(actual.wind_speed_10m)} km/h`;
+        document.getElementById('lluviaHoy').textContent = `Prob. lluvia hoy: ${data.daily.precipitation_probability_max[0]}%`;
+
+        // Previsión 7 días
+        const tbody = document.getElementById('tablaDias');
+        tbody.innerHTML = data.daily.time.map((dia, i) => `
+          <tr>
+            <td><strong>${i === 0 ? 'Hoy' : formatearFecha(dia)}</strong></td>
+            <td>${describirCodigoWMO(data.daily.weather_code[i])}</td>
+            <td>
+              <span class="temp-min">${Math.round(data.daily.temperature_2m_min[i])}°</span> / 
+              <span class="temp-max">${Math.round(data.daily.temperature_2m_max[i])}°</span>
+            </td>
+            <td>${data.daily.precipitation_probability_max[i]}%</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        document.getElementById('tablaDias').innerHTML =
+          `<tr><td colspan="4" style="color: #fca5a5;">No se pudo obtener el tiempo (${err.message}).</td></tr>`;
+      }
+    }
+
+    cargarTiempoMijas();
+  </script>
+</body>
+</html>

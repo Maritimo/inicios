@@ -16,5 +16,11 @@
     "descripcion": "Consulta en tiempo real del precio de la luz por horas (PVPC) en España.",
     "archivo": "paginas/luz.html",
     "etiqueta": "API Energía"
+  },
+  {
+    "titulo": "Tiempo en Mijas",
+    "descripcion": "Temperatura actual, sensación térmica, viento y previsión a 7 días en Mijas.",
+    "archivo": "paginas/tiempo-mijas.html",
+    "etiqueta": "Clima"
   }
 ]
