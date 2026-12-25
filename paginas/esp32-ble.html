@@ -7,507 +7,457 @@
   <style>
     :root {
       --bg-void: #040811;
-      --bg-card: rgba(13, 25, 48, 0.78);
+      --bg-card: rgba(13, 25, 48, 0.8);
       --blue-glow: #38bdf8;
       --silver-line: rgba(148, 197, 255, 0.22);
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-
-    body {
-      background-color: var(--bg-void);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding: 1.5rem 1.5rem 4.5rem;
-      line-height: 1.6;
-      overflow-x: hidden;
-      position: relative;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg-void); color: var(--text-main); min-height: 100vh; padding: 1.5rem 1.5rem 4rem; line-height: 1.6; }
     .bg-grid {
-      position: fixed;
-      inset: 0;
-      background-image: 
-        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background-image: linear-gradient(to right, rgba(56,189,248,.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,.04) 1px, transparent 1px);
       background-size: 44px 44px;
-      mask-image: radial-gradient(ellipse at 50% 15%, black 35%, transparent 80%);
-      -webkit-mask-image: radial-gradient(ellipse at 50% 15%, black 35%, transparent 80%);
-      z-index: -2;
-      pointer-events: none;
     }
-
-    .bg-orb {
-      position: fixed;
-      top: -150px;
-      right: -120px;
-      width: 520px;
-      height: 520px;
-      background: radial-gradient(circle, rgba(29, 78, 216, 0.26) 0%, transparent 70%);
-      filter: blur(45px);
-      z-index: -1;
-      pointer-events: none;
-    }
-
     .container { max-width: 1120px; margin: 0 auto; }
-
-    /* Navegación superior */
-    .nav-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1.5rem;
-      padding-bottom: 0.9rem;
-      border-bottom: 1px solid var(--silver-line);
-    }
-
-    .brand-mini {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      font-weight: 800;
-      font-size: 0.95rem;
-      letter-spacing: 1px;
-      color: #bae6fd;
-    }
-
-    .btn-back {
-      text-decoration: none;
-      color: var(--blue-glow);
-      font-weight: 600;
-      font-size: 0.9rem;
-      padding: 0.45rem 0.95rem;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 8px;
-      background: rgba(13, 25, 48, 0.7);
-      transition: 0.2s;
-    }
-
-    .btn-back:hover { background: rgba(56, 189, 248, 0.16); border-color: var(--blue-glow); }
-
-    /* Hero */
+    .nav-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: .9rem; border-bottom: 1px solid var(--silver-line); }
+    .brand-mini { display: flex; align-items: center; gap: .6rem; font-weight: 800; font-size: .95rem; letter-spacing: 1px; color: #bae6fd; }
+    .btn-back { text-decoration: none; color: var(--blue-glow); font-weight: 600; font-size: .9rem; padding: .45rem .95rem; border: 1px solid rgba(56,189,248,.35); border-radius: 8px; background: rgba(13,25,48,.7); }
     .hero-card {
-      position: relative;
-      background: linear-gradient(155deg, rgba(18, 35, 68, 0.88) 0%, rgba(7, 14, 29, 0.96) 100%);
-      border: 1px solid var(--silver-line);
-      border-radius: 18px;
-      padding: 2rem 2.3rem;
-      margin-bottom: 1.8rem;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      overflow: hidden;
+      background: linear-gradient(155deg, rgba(18,35,68,.88), rgba(7,14,29,.96));
+      border: 1px solid var(--silver-line); border-radius: 18px; padding: 2rem; margin-bottom: 1.8rem;
+      box-shadow: 0 20px 45px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.15);
     }
-
-    .hero-card::after {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--blue-glow), transparent);
-    }
-
-    .hero-flex {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1.2rem;
-    }
-
+    .hero-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.2rem; }
     .badge-cortesia {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 1.1px;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 0.3rem 0.85rem;
-      border-radius: 999px;
-      margin-bottom: 0.8rem;
-      font-weight: 700;
+      display: inline-flex; align-items: center; gap: .5rem; font-size: .76rem; text-transform: uppercase;
+      letter-spacing: 1.1px; color: #7dd3fc; background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.35);
+      padding: .3rem .85rem; border-radius: 999px; margin-bottom: .8rem; font-weight: 700;
     }
-
-    .dot-live {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #38bdf8;
-      box-shadow: 0 0 8px #38bdf8;
-    }
-
     .hero-card h1 {
-      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-      font-weight: 800;
-      line-height: 1.15;
-      margin-bottom: 0.55rem;
-      background: linear-gradient(120deg, #ffffff 15%, #bae6fd 55%, #38bdf8 95%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: clamp(1.7rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: .5rem;
+      background: linear-gradient(120deg, #fff 15%, #bae6fd 55%, #38bdf8 95%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-
-    .hero-card p { color: #cbd5e1; max-width: 680px; font-size: 0.96rem; }
-
-    .connect-area {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 0.55rem;
-    }
-
-    .btn-row-ble {
-      display: flex;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
-
+    .hero-card p { color: #cbd5e1; max-width: 680px; font-size: .95rem; }
+    .connect-area { display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+    .btn-row-ble { display: flex; gap: .6rem; flex-wrap: wrap; }
     .btn-ble {
-      padding: 0.8rem 1.35rem;
-      border-radius: 10px;
-      border: 1px solid rgba(125, 211, 252, 0.45);
-      background: linear-gradient(135deg, #1d4ed8, #0369a1);
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 0.93rem;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.35);
-      transition: 0.2s;
+      padding: .8rem 1.35rem; border-radius: 10px; border: 1px solid rgba(125,211,252,.45);
+      background: linear-gradient(135deg, #1d4ed8, #0369a1); color: #fff; font-weight: 700; cursor: pointer;
     }
-
-    .btn-ble:hover { transform: translateY(-2px); filter: brightness(1.12); }
-
     .btn-disconnect {
-      display: none;
-      padding: 0.8rem 1.1rem;
-      border-radius: 10px;
-      border: 1px solid rgba(248, 113, 113, 0.5);
-      background: rgba(185, 28, 28, 0.35);
-      color: #fecaca;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: 0.2s;
+      display: none; padding: .8rem 1.1rem; border-radius: 10px; border: 1px solid rgba(248,113,113,.5);
+      background: rgba(185,28,28,.35); color: #fecaca; font-weight: 700; cursor: pointer;
     }
-
-    .btn-disconnect:hover { background: rgba(220, 38, 38, 0.55); }
-
-    .status-txt { font-size: 0.84rem; color: var(--text-muted); }
+    .status-txt { font-size: .84rem; color: var(--text-muted); }
     .status-txt.ok { color: #86efac; font-weight: 600; }
-
-    /* Banner de Alerta cuando se pulsa el botón físico (Pin 9) */
     .alert-banner {
-      display: none;
-      background: rgba(239, 68, 68, 0.18);
-      border: 1px solid rgba(248, 113, 113, 0.6);
-      color: #fecaca;
-      padding: 1rem 1.4rem;
-      border-radius: 12px;
-      margin-bottom: 1.6rem;
-      font-weight: 700;
-      align-items: center;
-      justify-content: space-between;
-      animation: pulseAlert 0.6s ease;
+      display: none; background: rgba(239,68,68,.18); border: 1px solid rgba(248,113,113,.6); color: #fecaca;
+      padding: 1rem 1.4rem; border-radius: 12px; margin-bottom: 1.6rem; font-weight: 700; align-items: center; justify-content: space-between;
     }
-
-    @keyframes pulseAlert {
-      0% { transform: scale(0.98); }
-      50% { transform: scale(1.01); }
-      100% { transform: scale(1); }
-    }
-
-    /* Tarjetas de telemetría */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1.2rem;
-      margin-bottom: 1.8rem;
-    }
-
-    .tele-card {
-      background: linear-gradient(145deg, rgba(17, 32, 62, 0.85), rgba(8, 16, 33, 0.95));
-      border: 1px solid var(--silver-line);
-      border-radius: 14px;
-      padding: 1.35rem;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    }
-
-    .tele-card span {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      font-weight: 600;
-    }
-
-    .tele-card h2 {
-      font-size: 1.85rem;
-      color: var(--blue-glow);
-      margin: 0.25rem 0;
-    }
-
-    .tele-card small { font-size: 0.82rem; color: #cbd5e1; }
-
-    /* Panel principal de control y consola */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 1fr;
-      gap: 1.5rem;
-    }
-
-    @media (max-width: 880px) {
-      .main-grid { grid-template-columns: 1fr; }
-      .connect-area { align-items: flex-start; }
-    }
-
-    .panel-card {
-      background: var(--bg-card);
-      border: 1px solid var(--silver-line);
-      border-radius: 16px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.1rem;
-    }
-
-    .panel-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #f8fafc;
-      border-left: 4px solid var(--blue-glow);
-      padding-left: 0.7rem;
-    }
-
-    .cmd-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.75rem;
-    }
-
+    .telemetry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.2rem; margin-bottom: 1.8rem; }
+    .tele-card { background: var(--bg-card); border: 1px solid var(--silver-line); border-radius: 14px; padding: 1.3rem; }
+    .tele-card span { display: block; font-size: .76rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+    .tele-card h2 { font-size: 1.8rem; color: var(--blue-glow); margin: .2rem 0; }
+    .tele-card small { font-size: .82rem; color: #cbd5e1; }
+    .main-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; margin-bottom: 1.8rem; }
+    @media (max-width: 880px) { .main-grid { grid-template-columns: 1fr; } .connect-area { align-items: flex-start; } }
+    .panel-card, .extra-section { background: var(--bg-card); border: 1px solid var(--silver-line); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.6rem; }
+    .panel-title { font-size: 1.15rem; font-weight: 700; color: #f8fafc; border-left: 4px solid var(--blue-glow); padding-left: .7rem; margin-bottom: 1rem; }
+    .cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; margin-bottom: 1.2rem; }
     .btn-cmd {
-      padding: 0.75rem 0.9rem;
-      border-radius: 10px;
-      border: 1px solid var(--silver-line);
-      background: rgba(15, 29, 58, 0.75);
-      color: #f1f5f9;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: 0.2s;
-      text-align: left;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      padding: .72rem .85rem; border-radius: 10px; border: 1px solid var(--silver-line); background: rgba(15,29,58,.75);
+      color: #f1f5f9; font-weight: 600; font-size: .88rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
     }
-
-    .btn-cmd:hover:not(:disabled) {
-      border-color: var(--blue-glow);
-      background: linear-gradient(135deg, #1d4ed8, #0f2956);
-      transform: translateY(-1px);
-    }
-
-    .btn-cmd:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cmd code { font-size: 0.78rem; color: #7dd3fc; background: rgba(4, 8, 17, 0.6); padding: 0.15rem 0.45rem; border-radius: 5px; }
-
-    /* Envío de texto libre a OLED */
-    .oled-form {
-      display: flex;
-      gap: 0.55rem;
-    }
-
-    .oled-form input {
-      flex: 1;
-      padding: 0.65rem 0.85rem;
-      border-radius: 8px;
-      border: 1px solid var(--silver-line);
-      background: #071022;
-      color: var(--text-main);
-      font-size: 0.92rem;
-    }
-
-    .oled-form button {
-      padding: 0.65rem 1.1rem;
-      border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: linear-gradient(135deg, #1d4ed8, #0369a1);
-      color: #ffffff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .oled-form button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* Consola RX / TX */
+    .btn-cmd:hover:not(:disabled) { border-color: var(--blue-glow); background: linear-gradient(135deg, #1d4ed8, #0f2956); }
+    .btn-cmd:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-cmd code { font-size: .76rem; color: #7dd3fc; background: rgba(4,8,17,.6); padding: .15rem .4rem; border-radius: 5px; }
+    .oled-form { display: flex; gap: .55rem; }
+    .oled-form input { flex: 1; padding: .65rem .85rem; border-radius: 8px; border: 1px solid var(--silver-line); background: #071022; color: #fff; }
+    .oled-form button { padding: .65rem 1.1rem; border-radius: 8px; border: 1px solid rgba(56,189,248,.4); background: #0369a1; color: #fff; font-weight: 600; cursor: pointer; }
+    .oled-form button:disabled { opacity: .45; }
     .terminal {
-      background: #030711;
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 10px;
-      padding: 0.9rem;
-      height: 270px;
-      overflow-y: auto;
-      font-family: 'Consolas', monospace;
-      font-size: 0.84rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
+      background: #030711; border: 1px solid rgba(56,189,248,.3); border-radius: 10px; padding: .9rem;
+      height: 275px; overflow-y: auto; font-family: monospace; font-size: .84rem; display: flex; flex-direction: column; gap: .3rem;
     }
-
-    .log-tx { color: #38bdf8; }
-    .log-rx { color: #86efac; }
-    .log-alert { color: #fca5a5; font-weight: bold; }
-    .log-sys { color: #94a3b8; }
+    .log-tx { color: #38bdf8; } .log-rx { color: #86efac; } .log-alert { color: #fca5a5; font-weight: bold; } .log-sys { color: #94a3b8; }
+    .wiring-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem; align-items: center; }
+    @media (max-width: 880px) { .wiring-grid { grid-template-columns: 1fr; } }
+    .svg-box { background: #040916; border: 1px solid rgba(56,189,248,.25); border-radius: 12px; padding: 1rem; }
+    .pin-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    .pin-table th, .pin-table td { padding: .65rem .8rem; border-bottom: 1px solid rgba(148,197,255,.12); text-align: left; }
+    .pin-table th { color: var(--blue-glow); font-size: .76rem; text-transform: uppercase; }
+    .pin-badge { padding: .15rem .5rem; border-radius: 5px; font-family: monospace; font-weight: 700; font-size: .8rem; }
+    .files-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 1rem 0 1.2rem; }
+    .file-card { background: rgba(6,12,24,.8); border: 1px solid rgba(148,197,255,.2); border-radius: 12px; padding: 1.1rem; display: flex; flex-direction: column; justify-content: space-between; gap: .8rem; }
+    .btn-download { padding: .6rem 1rem; border-radius: 8px; border: 1px solid rgba(56,189,248,.45); background: linear-gradient(135deg, #1d4ed8, #0369a1); color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-copy { padding: .55rem .95rem; border-radius: 8px; border: 1px solid var(--silver-line); background: rgba(15,29,58,.8); color: #bae6fd; font-weight: 600; cursor: pointer; }
+    .code-viewer { background: #030711; border: 1px solid rgba(148,197,255,.2); border-radius: 12px; padding: 1rem; max-height: 280px; overflow: auto; font-family: monospace; font-size: .82rem; color: #e2e8f0; white-space: pre; }
+    .trouble-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+    .trouble-card { background: rgba(6,12,24,.75); border: 1px solid rgba(148,197,255,.16); border-radius: 12px; padding: 1.1rem; font-size: .87rem; color: var(--text-muted); }
+    .trouble-card h3 { color: var(--blue-glow); font-size: .95rem; margin-bottom: .4rem; }
+    .trouble-card ul { padding-left: 1.1rem; }
   </style>
 </head>
 <body>
   <div class="bg-grid"></div>
-  <div class="bg-orb"></div>
-
   <div class="container">
-    <!-- Barra superior -->
     <div class="nav-top">
-      <div class="brand-mini">
-        <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
-          <path d="M16 2L28.5 9.2V22.8L16 30L3.5 22.8V9.2L16 2Z" stroke="#38BDF8" stroke-width="2.4" fill="rgba(56,189,248,0.15)"/>
-          <path d="M16 8L22 19H10L16 8Z" fill="#BAE6FD"/>
-        </svg>
-        <span>JEM-ALCHEMIST // ESCÁNER Y CLIENTE WEB BLE</span>
-      </div>
+      <div class="brand-mini">JEM-ALCHEMIST // ESCÁNER Y CLIENTE WEB BLE</div>
       <a href="../index.html" class="btn-back">← Volver al inicio</a>
     </div>
 
-    <!-- Hero -->
     <section class="hero-card">
       <div class="hero-flex">
         <div>
-          <div class="badge-cortesia">
-            <span class="dot-live"></span>
-            Cortesía Jem-Alchemist
-          </div>
+          <div class="badge-cortesia">Cortesía Jem-Alchemist</div>
           <h1>Escáner BLE &amp; Control ESP32 UART</h1>
-          <p>
-            Pulsa <strong>Escanear Bluetooth</strong> para listar los dispositivos BLE cercanos, elige tu placa (por ejemplo <strong>ESP32_BLE_UART</strong>) y controla el LED (Pin 10), el sensor <strong>BMP280</strong>, la pantalla <strong>OLED</strong> y el pulsador (Pin 9).
-          </p>
+          <p>Pulsa <strong>Escanear Bluetooth</strong> para listar dispositivos BLE cercanos, elige tu placa (<strong>ESP32_BLE_UART</strong>) y controla el LED (Pin 10), el sensor <strong>BMP280</strong>, la pantalla <strong>OLED</strong> y el pulsador (Pin 9).</p>
         </div>
-
         <div class="connect-area">
           <div class="btn-row-ble">
-            <button id="btnEscanear" class="btn-ble" onclick="escanearYConectarBLE()">
-              🔍 Escanear Bluetooth
-            </button>
-            <button id="btnDesconectar" class="btn-disconnect" onclick="desconectarBLE()">
-              Desconectar
-            </button>
+            <button class="btn-ble" onclick="escanearYConectarBLE()">🔍 Escanear Bluetooth</button>
+            <button id="btnDesconectar" class="btn-disconnect" onclick="desconectarBLE()">Desconectar</button>
           </div>
           <span id="estadoBLE" class="status-txt">Sin vincular · Pulsa Escanear para elegir dispositivo</span>
         </div>
       </div>
     </section>
 
-    <!-- Banner de alerta física del Pin 9 -->
     <div id="bannerAlerta" class="alert-banner">
       <span>🚨 ALERTA HARDWARE: ¡Se ha pulsado el botón físico (Pin 9) en el ESP32!</span>
-      <button onclick="document.getElementById('bannerAlerta').style.display='none'" style="background:none; border:1px solid #fecaca; color:#fecaca; padding:0.25rem 0.6rem; border-radius:6px; cursor:pointer;">Cerrar</button>
+      <button onclick="this.parentElement.style.display='none'" style="background:none;border:1px solid #fecaca;color:#fecaca;padding:.25rem .6rem;border-radius:6px;cursor:pointer;">Cerrar</button>
     </div>
 
-    <!-- Tarjetas de estado en vivo -->
     <div class="telemetry-grid">
-      <div class="tele-card">
-        <span>Temperatura (BMP280)</span>
-        <h2 id="valTemp">-- °C</h2>
-        <small>Bus I2C (SCL: 7, SDA: 6)</small>
-      </div>
-      <div class="tele-card">
-        <span>Presión (BMP280)</span>
-        <h2 id="valPres">-- hPa</h2>
-        <small>Sensor barométrico</small>
-      </div>
-      <div class="tele-card">
-        <span>Estado LED (Pin 10)</span>
-        <h2 id="valLed">APAGADO</h2>
-        <small>Salida digital GPIO 10</small>
-      </div>
-      <div class="tele-card">
-        <span>Pulsador (Pin 9)</span>
-        <h2 id="valBoton">LIBRE</h2>
-        <small>Entrada PULL_UP + Interrupción</small>
-      </div>
+      <div class="tele-card"><span>Temperatura (BMP280)</span><h2 id="valTemp">-- °C</h2><small>Bus I2C (SCL: 7, SDA: 6)</small></div>
+      <div class="tele-card"><span>Presión (BMP280)</span><h2 id="valPres">-- hPa</h2><small>Sensor barométrico</small></div>
+      <div class="tele-card"><span>Estado LED (Pin 10)</span><h2 id="valLed">APAGADO</h2><small>Salida digital GPIO 10</small></div>
+      <div class="tele-card"><span>Pulsador (Pin 9)</span><h2 id="valBoton">LIBRE</h2><small>Entrada PULL_UP + Interrupción</small></div>
     </div>
 
-    <!-- Controles y Consola -->
     <div class="main-grid">
-      <div class="panel-card">
+      <div class="panel-card" style="margin-bottom:0;">
         <h2 class="panel-title">Comandos Rápidos (MicroPython)</h2>
         <div class="cmd-grid">
-          <button class="btn-cmd" disabled onclick="enviarComando('ledon')">
-            <span>💡 Encender LED</span><code>ledon</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="enviarComando('ledoff')">
-            <span>🌑 Apagar LED</span><code>ledoff</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="enviarComando('temperatura')">
-            <span>🌡️ Leer Temp.</span><code>temperatura</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="enviarComando('precion')">
-            <span>⏲️ Leer Presión</span><code>precion</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="enviarComando('boton')">
-            <span>🔘 Estado Botón</span><code>boton</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="enviarComando('hola')">
-            <span>👋 Saludo</span><code>hola</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="enviarComando('adios')">
-            <span>🚪 Despedida</span><code>adios</code>
-          </button>
-          <button class="btn-cmd" disabled onclick="leerTodoBMP()">
-            <span>🔄 Actualizar BMP280</span><code>auto</code>
-          </button>
+          <button class="btn-cmd" disabled onclick="enviarComando('ledon')"><span>💡 Encender LED</span><code>ledon</code></button>
+          <button class="btn-cmd" disabled onclick="enviarComando('ledoff')"><span>🌑 Apagar LED</span><code>ledoff</code></button>
+          <button class="btn-cmd" disabled onclick="enviarComando('temperatura')"><span>🌡️ Leer Temp.</span><code>temperatura</code></button>
+          <button class="btn-cmd" disabled onclick="enviarComando('precion')"><span>⏲️ Leer Presión</span><code>precion</code></button>
+          <button class="btn-cmd" disabled onclick="enviarComando('boton')"><span>🔘 Estado Botón</span><code>boton</code></button>
+          <button class="btn-cmd" disabled onclick="enviarComando('hola')"><span>👋 Saludo</span><code>hola</code></button>
+          <button class="btn-cmd" disabled onclick="enviarComando('adios')"><span>🚪 Despedida</span><code>adios</code></button>
+          <button class="btn-cmd" disabled onclick="leerTodoBMP()"><span>🔄 Actualizar BMP280</span><code>auto</code></button>
         </div>
-
-        <h2 class="panel-title" style="margin-top: 0.4rem;">Enviar Texto a Pantalla OLED (128×64)</h2>
-        <p style="font-size: 0.84rem; color: var(--text-muted);">
-          Envía cualquier mensaje (máx. 16 caracteres) para mostrarlo en la pantalla OLED del ESP32.
-        </p>
+        <h2 class="panel-title">Enviar Texto a Pantalla OLED (128×64)</h2>
         <div class="oled-form">
-          <input type="text" id="inputOLED" maxlength="16" placeholder="Escribe texto o comando libre..." onkeydown="if(event.key==='Enter') enviarTextoOLED()" />
+          <input type="text" id="inputOLED" maxlength="16" placeholder="Texto para OLED (máx. 16 caracteres)..." onkeydown="if(event.key==='Enter') enviarTextoOLED()" />
           <button id="btnEnviarOLED" disabled onclick="enviarTextoOLED()">Enviar</button>
         </div>
       </div>
 
-      <div class="panel-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2 class="panel-title">Monitor Serial BLE (RX / TX)</h2>
-          <button onclick="document.getElementById('consolaBLE').innerHTML=''" style="background:none; border:1px solid var(--silver-line); color:var(--text-muted); padding:0.25rem 0.6rem; border-radius:6px; cursor:pointer; font-size:0.78rem;">Limpiar</button>
+      <div class="panel-card" style="margin-bottom:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+          <h2 class="panel-title" style="margin-bottom:0;">Monitor Serial BLE (RX / TX)</h2>
+          <button class="btn-copy" style="padding:.25rem .6rem;font-size:.78rem;" onclick="document.getElementById('consolaBLE').innerHTML=''">Limpiar</button>
         </div>
         <div id="consolaBLE" class="terminal">
           <div class="log-sys">[SYS] Pulsa "🔍 Escanear Bluetooth" para ver todos los dispositivos BLE y elegir uno.</div>
         </div>
       </div>
     </div>
+
+    <!-- Esquema de Conexiones -->
+    <section class="extra-section">
+      <h2 class="panel-title">Esquema de Conexiones Hardware (ESP32-C3)</h2>
+      <div class="wiring-grid">
+        <div class="svg-box">
+          <svg viewBox="0 0 640 270" width="100%" height="auto">
+            <rect x="230" y="25" width="180" height="220" rx="14" fill="#0f2956" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="265" y="60" width="110" height="80" rx="6" fill="#1e293b" stroke="#94a3b8"/>
+            <text x="320" y="98" fill="#fff" font-size="13" font-weight="bold" text-anchor="middle">ESP32-C3</text>
+            <text x="320" y="116" fill="#38bdf8" font-size="10" text-anchor="middle" font-family="monospace">BLE UART 3.3V</text>
+            <circle cx="230" cy="75" r="5" fill="#facc15"/><text x="242" y="79" fill="#facc15" font-size="11" font-family="monospace">GPIO 7 (SCL)</text>
+            <circle cx="230" cy="115" r="5" fill="#38bdf8"/><text x="242" y="119" fill="#38bdf8" font-size="11" font-family="monospace">GPIO 6 (SDA)</text>
+            <circle cx="230" cy="165" r="5" fill="#ef4444"/><text x="242" y="169" fill="#fca5a5" font-size="11" font-family="monospace">3.3V (VCC)</text>
+            <circle cx="230" cy="205" r="5" fill="#94a3b8"/><text x="242" y="209" fill="#cbd5e1" font-size="11" font-family="monospace">GND</text>
+            <circle cx="410" cy="90" r="5" fill="#22c55e"/><text x="398" y="94" fill="#86efac" font-size="11" text-anchor="end" font-family="monospace">GPIO 10 (LED)</text>
+            <circle cx="410" cy="165" r="5" fill="#f97316"/><text x="398" y="169" fill="#fdba74" font-size="11" text-anchor="end" font-family="monospace">GPIO 9 (BTN)</text>
+            <circle cx="410" cy="205" r="5" fill="#94a3b8"/><text x="398" y="209" fill="#cbd5e1" font-size="11" text-anchor="end" font-family="monospace">GND</text>
+            <rect x="20" y="40" width="145" height="85" rx="10" fill="#09152b" stroke="#38bdf8"/>
+            <text x="92" y="72" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">OLED SSD1306</text>
+            <text x="92" y="90" fill="#7dd3fc" font-size="10" text-anchor="middle">128x64 I2C (0x3C)</text>
+            <rect x="20" y="145" width="145" height="80" rx="10" fill="#09152b" stroke="#38bdf8"/>
+            <text x="92" y="177" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">Sensor BMP280</text>
+            <text x="92" y="195" fill="#7dd3fc" font-size="10" text-anchor="middle">Temp &amp; Presión I2C</text>
+            <path d="M165 75 L230 75" stroke="#facc15" stroke-width="2"/><path d="M165 115 L230 115" stroke="#38bdf8" stroke-width="2"/>
+            <path d="M165 165 L230 165" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/><path d="M165 205 L230 205" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 2"/>
+            <rect x="475" y="40" width="145" height="85" rx="10" fill="#09152b" stroke="#22c55e"/>
+            <text x="547" y="72" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">LED + 220Ω</text>
+            <text x="547" y="90" fill="#86efac" font-size="10" text-anchor="middle">GPIO 10 → GND</text>
+            <path d="M410 90 L475 90" stroke="#22c55e" stroke-width="2"/>
+            <rect x="475" y="145" width="145" height="80" rx="10" fill="#09152b" stroke="#f97316"/>
+            <text x="547" y="177" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">Pulsador Físico</text>
+            <text x="547" y="195" fill="#fdba74" font-size="10" text-anchor="middle">GPIO 9 → GND</text>
+            <path d="M410 165 L475 165" stroke="#f97316" stroke-width="2"/><path d="M410 205 L475 205" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 2"/>
+          </svg>
+        </div>
+        <table class="pin-table">
+          <thead><tr><th>Componente</th><th>Pin ESP32</th><th>Conexión</th></tr></thead>
+          <tbody>
+            <tr><td><strong>OLED y BMP280 (SCL)</strong></td><td><span class="pin-badge" style="background:rgba(250,204,21,.18);color:#fde047;">GPIO 7</span></td><td>Reloj I2C compartido (3.3V)</td></tr>
+            <tr><td><strong>OLED y BMP280 (SDA)</strong></td><td><span class="pin-badge" style="background:rgba(56,189,248,.18);color:#7dd3fc;">GPIO 6</span></td><td>Datos I2C compartido (3.3V)</td></tr>
+            <tr><td><strong>LED Salida</strong></td><td><span class="pin-badge" style="background:rgba(34,197,94,.18);color:#86efac;">GPIO 10</span></td><td>Ánodo (+) con resistencia 220Ω a GND</td></tr>
+            <tr><td><strong>Pulsador Alerta</strong></td><td><span class="pin-badge" style="background:rgba(249,115,22,.18);color:#fdba74;">GPIO 9</span></td><td>PULL_UP interno; cerrar contacto a GND</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Descarga de los 3 archivos MicroPython -->
+    <section class="extra-section">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem;">
+        <h2 class="panel-title" style="margin-bottom:0;">Archivos MicroPython para Descargar (ESP32-C3)</h2>
+        <button class="btn-copy" onclick="copiarCodigoPython(this)">📋 Copiar main.py</button>
+      </div>
+      <div class="files-grid">
+        <div class="file-card">
+          <div><h4>1. main.py</h4><p style="font-size:.84rem;color:var(--text-muted);margin-top:.3rem;">Servidor BLE UART principal, lectura BMP280, pantalla OLED y botón.</p></div>
+          <button class="btn-download" onclick="descargarArchivo('main.py', SCRIPT_MICROPYTHON)">⬇️ Descargar main.py</button>
+        </div>
+        <div class="file-card">
+          <div><h4>2. ssd1306.py</h4><p style="font-size:.84rem;color:var(--text-muted);margin-top:.3rem;">Driver oficial MicroPython para pantallas OLED I2C 128×64.</p></div>
+          <button class="btn-download" onclick="descargarArchivo('ssd1306.py', LIB_SSD1306)">⬇️ Descargar ssd1306.py</button>
+        </div>
+        <div class="file-card">
+          <div><h4>3. bmp280.py</h4><p style="font-size:.84rem;color:var(--text-muted);margin-top:.3rem;">Librería I2C para calibrar y leer temperatura y presión del BMP280.</p></div>
+          <button class="btn-download" onclick="descargarArchivo('bmp280.py', LIB_BMP280)">⬇️ Descargar bmp280.py</button>
+        </div>
+      </div>
+      <pre id="codigoMicroPython" class="code-viewer"></pre>
+    </section>
+
+    <!-- Solución de problemas -->
+    <section class="extra-section" style="margin-bottom:0;">
+      <h2 class="panel-title">Solución de problemas si el navegador bloquea el Bluetooth</h2>
+      <div class="trouble-grid">
+        <div class="trouble-card">
+          <h3>1. Activar Web Bluetooth en Linux</h3>
+          <ul>
+            <li>Abre <code>chrome://flags</code> en una pestaña nueva.</li>
+            <li>Busca <strong>Bluetooth</strong> y activa <strong>Web Bluetooth</strong> y <strong>Use the new permissions backend for Web Bluetooth</strong>.</li>
+            <li>Pulsa <strong>Relaunch</strong> para reiniciar Chrome.</li>
+          </ul>
+          <button class="btn-copy" style="margin-top:.7rem;width:100%;" onclick="copiarTexto('chrome://flags/#enable-web-bluetooth-new-permissions-backend', this)">📋 Copiar URL de chrome://flags</button>
+        </div>
+        <div class="trouble-card">
+          <h3>2. Navegadores y HTTPS</h3>
+          <ul>
+            <li>Usa <strong>Chrome, Edge o Brave</strong> en PC o Android.</li>
+            <li>En <strong>iPhone/iPad</strong> usa la app gratuita <strong>Bluefy</strong>.</li>
+            <li>Ábrelo siempre desde GitHub Pages (<code>https://</code>), nunca con doble clic local (<code>file://</code>).</li>
+          </ul>
+        </div>
+        <div class="trouble-card">
+          <h3>3. Si el ESP32 no sale al escanear</h3>
+          <ul>
+            <li>Desconéctalo del móvil primero (BLE solo acepta 1 cliente a la vez).</li>
+            <li>Pulsa el botón <strong>RST</strong> del ESP32-C3 para reiniciar el anuncio.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
-    // UUIDs estándar del servicio Nordic UART (usados en tu clase BLEUART)
-    const UART_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-    const UART_RX_CHAR_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // Escribir hacia ESP32
-    const UART_TX_CHAR_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // Notificaciones desde ESP32
+    const SCRIPT_MICROPYTHON = `import bluetooth
+import time
+from bluetooth import BLE
+from machine import Pin, I2C
+import ssd1306
+from bmp280 import BMP280
 
-    let dispositivoBLE = null;
-    let rxCharacteristic = null;
-    let txCharacteristic = null;
-    let ultimaConsulta = '';
+i2c = I2C(0, scl=Pin(7), sda=Pin(6))
+bmp = BMP280(i2c)
+oled = ssd1306.SSD1306_I2C(128, 64, i2c)
+
+class BLEUART:
+    def __init__(self, nombre="ESP32_BLE_UART"):
+        self.ble = BLE()
+        self.ble.active(True)
+        self.ble.irq(self._irq)
+        self.conexiones = set()
+        self.nombre = nombre
+        self.led = Pin(10, Pin.OUT)
+        self.boton = Pin(9, Pin.IN, Pin.PULL_UP)
+        self.ultima_pulsacion = 0
+        self.debounce_ms = 250
+        self.alerta_pendiente = False
+        self.boton.irq(trigger=Pin.IRQ_FALLING, handler=self._irq_boton)
+
+        self.UART_UUID = bluetooth.UUID("6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
+        self.UART_TX = bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E")
+        self.UART_RX = bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E")
+        self.tx = (self.UART_TX, bluetooth.FLAG_NOTIFY)
+        self.rx = (self.UART_RX, bluetooth.FLAG_WRITE)
+        self.servicio = (self.UART_UUID, (self.tx, self.rx,))
+        ((self.tx_handle, self.rx_handle,),) = self.ble.gatts_register_services((self.servicio,))
+        self.ble.gap_advertise(100, self._advertising_payload(self.nombre))
+        print("LE UART iniciado y anunciando como:", self.nombre)
+
+    def _irq_boton(self, _pin):
+        ahora = time.ticks_ms()
+        if time.ticks_diff(ahora, self.ultima_pulsacion) > self.debounce_ms:
+            self.ultima_pulsacion = ahora
+            self.alerta_pendiente = True
+            self.procesar_alerta_boton()
+
+    def procesar_alerta_boton(self):
+        if not self.alerta_pendiente:
+            return
+        self.alerta_pendiente = False
+        if self.boton.value() == 0:
+            try:
+                oled.fill(0)
+                oled.text("AVISO:", 0, 0)
+                oled.text("BOTON PULSADO", 0, 16)
+                oled.show()
+            except Exception as exc:
+                print("Error OLED:", exc)
+            self.send("AVISO: BOTON PULSADO\\n")
+
+    def _irq(self, evento, datos):
+        if evento == 1:
+            conn_handle, _, _ = datos
+            self.conexiones.add(conn_handle)
+        elif evento == 2:
+            conn_handle, _, _ = datos
+            self.conexiones.remove(conn_handle)
+            self.ble.gap_advertise(100, self._advertising_payload(self.nombre))
+        elif evento == 3:
+            conn_handle, value_handle = datos
+            recibido = self.ble.gatts_read(value_handle).decode("utf-8", "ignore").strip()
+            oled.fill(0)
+            oled.text(recibido[:16], 0, 0)
+            oled.show()
+            if recibido == "hola": self.send("Hola colega\\n")
+            elif recibido == "adios": self.send("Adios colega\\n")
+            elif recibido == "ledon":
+                self.led.value(1)
+                self.send("Led encendido\\n")
+            elif recibido == "ledoff":
+                self.led.value(0)
+                self.send("Led apagado\\n")
+            elif recibido == "temperatura":
+                temp, pres = bmp.read()
+                self.send(f"{temp}\\n")
+            elif recibido == "precion":
+                temp, pres = bmp.read()
+                self.send(f"{pres}\\n")
+            elif recibido == "boton":
+                valor = self.boton.value()
+                estado_txt = "PULSADO" if valor == 0 else "LIBRE"
+                self.send(f"El boton esta en {valor} {estado_txt}\\n")
+            else:
+                self.send("No reconosco el comando\\n")
+
+    def _advertising_payload(self, nombre):
+        payload = bytearray()
+        payload += bytearray((len(nombre) + 1, 0x09)) + nombre.encode()
+        return payload
+
+    def send(self, mensaje):
+        data = mensaje.encode("utf-8") if isinstance(mensaje, str) else mensaje
+        for conn in list(self.conexiones):
+            try:
+                self.ble.gatts_notify(conn, self.tx_handle, data)
+            except OSError as exc:
+                print("Error al notificar:", exc)
+
+ble_uart = BLEUART()`;
+
+    const LIB_SSD1306 = `from micropython import const
+import framebuf
+
+SET_CONTRAST=const(0x81);SET_ENTIRE_ON=const(0xA4);SET_NORM_INV=const(0xA6);SET_DISP=const(0xAE)
+SET_MEM_ADDR=const(0x20);SET_COL_ADDR=const(0x21);SET_PAGE_ADDR=const(0x22);SET_DISP_START_LINE=const(0x40)
+SET_SEG_REMAP=const(0xA0);SET_MUX_RATIO=const(0xA8);SET_COM_OUT_DIR=const(0xC0);SET_DISP_OFFSET=const(0xD3)
+SET_COM_PIN_CFG=const(0xDA);SET_DISP_CLK_DIV=const(0xD5);SET_PRECHARGE=const(0xD9);SET_VCOM_DESEL=const(0xDB);SET_CHARGE_PUMP=const(0x8D)
+
+class SSD1306(framebuf.FrameBuffer):
+    def __init__(self, width, height, external_vcc):
+        self.width=width;self.height=height;self.external_vcc=external_vcc;self.pages=self.height//8
+        self.buffer=bytearray(self.pages*self.width)
+        super().__init__(self.buffer,self.width,self.height,framebuf.MONO_VLSB)
+        self.init_display()
+    def init_display(self):
+        for cmd in (SET_DISP|0x00,SET_MEM_ADDR,0x00,SET_DISP_START_LINE|0x00,SET_SEG_REMAP|0x01,SET_MUX_RATIO,self.height-1,SET_COM_OUT_DIR|0x08,SET_DISP_OFFSET,0x00,SET_COM_PIN_CFG,0x02 if self.width>2*self.height else 0x12,SET_DISP_CLK_DIV,0x80,SET_PRECHARGE,0x22 if self.external_vcc else 0xF1,SET_VCOM_DESEL,0x30,SET_CONTRAST,0xFF,SET_ENTIRE_ON,SET_NORM_INV,SET_CHARGE_PUMP,0x10 if self.external_vcc else 0x14,SET_DISP|0x01):
+            self.write_cmd(cmd)
+        self.fill(0);self.show()
+    def show(self):
+        x0=0;x1=self.width-1
+        if self.width==64: x0+=32;x1+=32
+        self.write_cmd(SET_COL_ADDR);self.write_cmd(x0);self.write_cmd(x1)
+        self.write_cmd(SET_PAGE_ADDR);self.write_cmd(0);self.write_cmd(self.pages-1)
+        self.write_data(self.buffer)
+
+class SSD1306_I2C(SSD1306):
+    def __init__(self, width, height, i2c, addr=0x3C, external_vcc=False):
+        self.i2c=i2c;self.addr=addr;self.temp=bytearray(2);self.write_list=[b"\\x40",None]
+        super().__init__(width,height,external_vcc)
+    def write_cmd(self, cmd):
+        self.temp[0]=0x80;self.temp[1]=cmd;self.i2c.writeto(self.addr,self.temp)
+    def write_data(self, buf):
+        self.write_list[1]=buf;self.i2c.writevto(self.addr,self.write_list)`;
+
+    const LIB_BMP280 = `import time, struct
+class BMP280:
+    def __init__(self, i2c, addr=0x76):
+        self.i2c=i2c;devs=self.i2c.scan()
+        self.addr=0x77 if (addr not in devs and 0x77 in devs) else addr
+        cal=self.i2c.readfrom_mem(self.addr,0x88,24)
+        (self.T1,self.T2,self.T3,self.P1,self.P2,self.P3,self.P4,self.P5,self.P6,self.P7,self.P8,self.P9)=struct.unpack('<HhhHhhhhhhhh',cal)
+        self.i2c.writeto_mem(self.addr,0xF4,b'\\x27');self.i2c.writeto_mem(self.addr,0xF5,b'\\xA0');time.sleep_ms(50)
+    def read(self):
+        d=self.i2c.readfrom_mem(self.addr,0xF7,6)
+        adc_p=(d[0]<<12)|(d[1]<<4)|(d[2]>>4);adc_t=(d[3]<<12)|(d[4]<<4)|(d[5]>>4)
+        v1=(((adc_t>>3)-(self.T1<<1))*self.T2)>>11
+        v2=(((((adc_t>>4)-self.T1)*((adc_t>>4)-self.T1))>>12)*self.T3)>>14
+        tf=v1+v2;temp=((tf*5+128)>>8)/100.0
+        v1=(tf>>1)-64000;v2=(((v1>>2)*(v1>>2))>>11)*self.P6;v2=v2+((v1*self.P5)<<1);v2=(v2>>2)+(self.P4<<16)
+        v1=(((self.P3*(((v1>>2)*(v1>>2))>>13))>>3)+((self.P2*v1)>>1))>>18;v1=((32768+v1)*self.P1)>>15
+        if v1==0: pres=0.0
+        else:
+            p=(((1048576-adc_p)-(v2>>12))*3125)
+            p=(p<<1)//v1 if p<0x80000000 else (p//v1)*2
+            v1=(self.P9*(((p>>3)*(p>>3))>>13))>>12;v2=((p>>2)*self.P8)>>13
+            pres=(p+((v1+v2+self.P7)>>4))/100.0
+        return round(temp,2), round(pres,2)`;
+
+    document.getElementById('codigoMicroPython').textContent = SCRIPT_MICROPYTHON;
+
+    function descargarArchivo(nombre, contenido) {
+      const blob = new Blob([contenido], { type: 'text/x-python;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = nombre; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function copiarCodigoPython(btn) { navigator.clipboard.writeText(SCRIPT_MICROPYTHON); btn.textContent = '✓ ¡Copiado!'; setTimeout(() => btn.textContent = '📋 Copiar main.py', 2000); }
+    function copiarTexto(txt, btn) { navigator.clipboard.writeText(txt); btn.textContent = '✓ Copiado'; setTimeout(() => btn.textContent = '📋 Copiar URL de chrome://flags', 2000); }
+
+    const UART_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+    const UART_RX_CHAR_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+    const UART_TX_CHAR_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+    let dispositivoBLE = null, rxCharacteristic = null, txCharacteristic = null, ultimaConsulta = '';
 
     function logConsola(msg, tipo = 'sys') {
       const box = document.getElementById('consolaBLE');
       const div = document.createElement('div');
       div.className = `log-${tipo}`;
-      const hora = new Date().toLocaleTimeString('es-ES', { hour12: false });
-      div.textContent = `[${hora}] ${msg}`;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+      div.textContent = `[${new Date().toLocaleTimeString('es-ES',{hour12:false})}] ${msg}`;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
 
     function setBotonesHabilitados(activo) {
@@ -518,87 +468,50 @@
 
     async function escanearYConectarBLE() {
       if (!navigator.bluetooth) {
-        alert('Tu navegador no soporta Web Bluetooth. Usa Google Chrome, Edge o Brave (en Linux, Windows o Android).');
+        logConsola('ERROR: Web Bluetooth desactivado en este navegador. Revisa la guía inferior.', 'alert');
         return;
       }
-
       try {
-        // Si ya había uno conectado, lo desconectamos antes de abrir el escáner
-        if (dispositivoBLE && dispositivoBLE.gatt.connected) {
-          dispositivoBLE.gatt.disconnect();
-        }
-
-        logConsola('Escaneando todos los dispositivos Bluetooth LE cercanos...', 'sys');
-
-        // acceptAllDevices: true muestra el selector con TODOS los dispositivos BLE encontrados
-        dispositivoBLE = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: [UART_SERVICE_UUID]
-        });
-
-        const nombreElegido = dispositivoBLE.name || 'Dispositivo sin nombre';
-        logConsola(`Dispositivo seleccionado: "${nombreElegido}". Conectando...`, 'sys');
-
-        const estadoEl = document.getElementById('estadoBLE');
-        estadoEl.textContent = `Conectando a ${nombreElegido}...`;
-        estadoEl.classList.remove('ok');
-
+        if (dispositivoBLE && dispositivoBLE.gatt.connected) dispositivoBLE.gatt.disconnect();
+        logConsola('Escaneando dispositivos Bluetooth LE...', 'sys');
+        dispositivoBLE = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [UART_SERVICE_UUID] });
+        const nombre = dispositivoBLE.name || 'Dispositivo BLE';
         dispositivoBLE.addEventListener('gattserverdisconnected', alDesconectar);
-
         const server = await dispositivoBLE.gatt.connect();
         const service = await server.getPrimaryService(UART_SERVICE_UUID);
-
         rxCharacteristic = await service.getCharacteristic(UART_RX_CHAR_UUID);
         txCharacteristic = await service.getCharacteristic(UART_TX_CHAR_UUID);
-
         await txCharacteristic.startNotifications();
         txCharacteristic.addEventListener('characteristicvaluechanged', alRecibirNotificacion);
-
-        estadoEl.textContent = `✓ Conectado a: ${nombreElegido}`;
-        estadoEl.classList.add('ok');
+        const st = document.getElementById('estadoBLE');
+        st.textContent = `✓ Conectado a: ${nombre}`; st.classList.add('ok');
         setBotonesHabilitados(true);
-        logConsola(`¡Vinculado con éxito a ${nombreElegido}! Servicio UART listo.`, 'sys');
+        logConsola(`Conectado con éxito a ${nombre}`, 'sys');
       } catch (err) {
-        if (err.name === 'NotFoundError') {
-          logConsola('Escaneo cancelado por el usuario.', 'sys');
-        } else {
-          logConsola(`Error al conectar (asegúrate de elegir un dispositivo con servicio UART): ${err.message}`, 'alert');
-        }
+        logConsola(err.name === 'NotFoundError' ? 'Escaneo cancelado.' : `Error: ${err.message}`, 'alert');
       }
     }
 
-    function desconectarBLE() {
-      if (dispositivoBLE && dispositivoBLE.gatt.connected) {
-        dispositivoBLE.gatt.disconnect();
-      }
-    }
-
+    function desconectarBLE() { if (dispositivoBLE && dispositivoBLE.gatt.connected) dispositivoBLE.gatt.disconnect(); }
     function alDesconectar() {
-      const estadoEl = document.getElementById('estadoBLE');
-      estadoEl.textContent = 'Desconectado · Pulsa Escanear para volver a conectar';
-      estadoEl.classList.remove('ok');
-      setBotonesHabilitados(false);
-      logConsola('Conexión Bluetooth cerrada.', 'sys');
+      const st = document.getElementById('estadoBLE');
+      st.textContent = 'Desconectado · Pulsa Escanear para volver a conectar'; st.classList.remove('ok');
+      setBotonesHabilitados(false); logConsola('Conexión cerrada.', 'sys');
     }
 
     async function enviarComando(cmd) {
       if (!rxCharacteristic) return;
       try {
         ultimaConsulta = cmd;
-        const encoder = new TextEncoder();
-        await rxCharacteristic.writeValue(encoder.encode(cmd));
+        await rxCharacteristic.writeValue(new TextEncoder().encode(cmd));
         logConsola(`TX → ${cmd}`, 'tx');
-      } catch (err) {
-        logConsola(`Error al enviar: ${err.message}`, 'alert');
-      }
+      } catch (err) { logConsola(`Error al enviar: ${err.message}`, 'alert'); }
     }
 
     function enviarTextoOLED() {
-      const input = document.getElementById('inputOLED');
-      const texto = input.value.trim();
-      if (!texto) return;
-      enviarComando(texto);
-      input.value = '';
+      const inp = document.getElementById('inputOLED');
+      if (!inp.value.trim()) return;
+      enviarComando(inp.value.trim()); inp.value = '';
     }
 
     async function leerTodoBMP() {
@@ -607,32 +520,22 @@
     }
 
     function alRecibirNotificacion(event) {
-      const decoder = new TextDecoder('utf-8');
-      const respuesta = decoder.decode(event.target.value).trim();
-
-      if (respuesta.includes('AVISO: BOTON PULSADO')) {
-        logConsola(`RX ← ${respuesta}`, 'alert');
+      const resp = new TextDecoder('utf-8').decode(event.target.value).trim();
+      if (resp.includes('AVISO: BOTON PULSADO')) {
+        logConsola(`RX ← ${resp}`, 'alert');
         document.getElementById('bannerAlerta').style.display = 'flex';
         document.getElementById('valBoton').textContent = 'PULSADO';
-        setTimeout(() => { document.getElementById('valBoton').textContent = 'LIBRE'; }, 2500);
+        setTimeout(() => document.getElementById('valBoton').textContent = 'LIBRE', 2500);
         return;
       }
-
-      logConsola(`RX ← ${respuesta}`, 'rx');
-
-      if (respuesta === 'Led encendido') {
-        document.getElementById('valLed').textContent = 'ENCENDIDO';
-      } else if (respuesta === 'Led apagado') {
-        document.getElementById('valLed').textContent = 'APAGADO';
-      } else if (respuesta.startsWith('El boton esta en')) {
-        document.getElementById('valBoton').textContent = respuesta.includes('PULSADO') ? 'PULSADO' : 'LIBRE';
-      } else if (!isNaN(parseFloat(respuesta))) {
-        const num = parseFloat(respuesta);
-        if (ultimaConsulta === 'temperatura') {
-          document.getElementById('valTemp').textContent = `${num.toFixed(1)} °C`;
-        } else if (ultimaConsulta === 'precion') {
-          document.getElementById('valPres').textContent = `${num.toFixed(1)} hPa`;
-        }
+      logConsola(`RX ← ${resp}`, 'rx');
+      if (resp === 'Led encendido') document.getElementById('valLed').textContent = 'ENCENDIDO';
+      else if (resp === 'Led apagado') document.getElementById('valLed').textContent = 'APAGADO';
+      else if (resp.startsWith('El boton esta en')) document.getElementById('valBoton').textContent = resp.includes('PULSADO') ? 'PULSADO' : 'LIBRE';
+      else if (!isNaN(parseFloat(resp))) {
+        const n = parseFloat(resp);
+        if (ultimaConsulta === 'temperatura') document.getElementById('valTemp').textContent = `${n.toFixed(1)} °C`;
+        else if (ultimaConsulta === 'precion') document.getElementById('valPres').textContent = `${n.toFixed(1)} hPa`;
       }
     }
   </script>
