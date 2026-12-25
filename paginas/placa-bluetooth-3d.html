@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Placa 3D Bluetooth Serial | Cortesía Jem-Alchemist</title>
+  <style>
+    :root {
+      --bg-void: #040811;
+      --bg-card: rgba(13, 25, 48, 0.78);
+      --blue-glow: #38bdf8;
+      --silver-line: rgba(148, 197, 255, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 1.5rem 1.5rem 4.5rem;
+      line-height: 1.6;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at 50% 15%, black 35%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 15%, black 35%, transparent 80%);
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    .bg-orb {
+      position: fixed;
+      top: -150px;
+      right: -120px;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(29, 78, 216, 0.26) 0%, transparent 70%);
+      filter: blur(45px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .container { max-width: 1160px; margin: 0 auto; }
+
+    /* Barra superior */
+    .nav-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--silver-line);
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+      color: #bae6fd;
+    }
+
+    .btn-back {
+      text-decoration: none;
+      color: var(--blue-glow);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.45rem 0.95rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      background: rgba(13, 25, 48, 0.7);
+      transition: 0.2s;
+    }
+
+    .btn-back:hover { background: rgba(56, 189, 248, 0.16); border-color: var(--blue-glow); }
+
+    /* Hero */
+    .hero-card {
+      position: relative;
+      background: linear-gradient(155deg, rgba(18, 35, 68, 0.88) 0%, rgba(7, 14, 29, 0.96) 100%);
+      border: 1px solid var(--silver-line);
+      border-radius: 18px;
+      padding: 2rem 2.3rem;
+      margin-bottom: 1.8rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--blue-glow), transparent);
+    }
+
+    .hero-top-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .badge-cortesia {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.8rem;
+      font-weight: 700;
+    }
+
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+
+    .hero-card h1 {
+      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 0.65rem;
+      background: linear-gradient(120deg, #ffffff 15%, #bae6fd 55%, #38bdf8 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-card p { color: #cbd5e1; max-width: 760px; font-size: 0.98rem; }
+
+    /* Botón conexión Bluetooth Serial */
+    .bt-connect-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.45rem;
+    }
+
+    .btn-bt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.75rem 1.35rem;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: linear-gradient(135deg, #1d4ed8, #0369a1);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.35);
+      transition: 0.2s;
+    }
+
+    .btn-bt:hover { transform: translateY(-2px); filter: brightness(1.12); }
+    .btn-bt.conectado { background: linear-gradient(135deg, #15803d, #166534); border-color: #86efac; }
+
+    .bt-status { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* Layout principal 3D + Controles */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .bt-connect-box { align-items: flex-start; }
+    }
+
+    .viewer-panel {
+      background: linear-gradient(155deg, rgba(17, 32, 62, 0.85), rgba(8, 16, 33, 0.96));
+      border: 1px solid var(--silver-line);
+      border-radius: 16px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    #placa3d {
+      width: 100%;
+      height: 380px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, #102344 0%, #040812 100%);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      cursor: grab;
+      display: block;
+      touch-action: none;
+    }
+
+    #placa3d:active { cursor: grabbing; }
+
+    .viewer-hint {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Panel derecho: Terminal Serial + Controles rápidos */
+    .side-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--silver-line);
+      border-radius: 16px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .panel-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #f8fafc;
+      border-left: 4px solid var(--blue-glow);
+      padding-left: 0.7rem;
+    }
+
+    /* Controles físicos sincronizados con la placa 3D */
+    .hw-controls {
+      background: rgba(6, 12, 24, 0.75);
+      border: 1px solid rgba(148, 197, 255, 0.16);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .led-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+
+    .btn-led-toggle {
+      padding: 0.5rem 0.3rem;
+      border-radius: 8px;
+      border: 1px solid var(--silver-line);
+      background: rgba(15, 29, 58, 0.7);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-led-toggle.on-red { background: rgba(220, 38, 38, 0.28); border-color: #f87171; color: #fecaca; }
+    .btn-led-toggle.on-green { background: rgba(22, 163, 74, 0.28); border-color: #4ade80; color: #bbf7d0; }
+    .btn-led-toggle.on-blue { background: rgba(37, 99, 235, 0.32); border-color: #60a5fa; color: #bfdbfe; }
+    .btn-led-toggle.on-yellow { background: rgba(234, 179, 8, 0.28); border-color: #facc15; color: #fef08a; }
+
+    .slider-box label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue-glow);
+      cursor: pointer;
+    }
+
+    /* Consola Serial Bluetooth */
+    .terminal-box {
+      background: #030711;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 0.85rem;
+      height: 155px;
+      overflow-y: auto;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem;
+      color: #7dd3fc;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .log-in { color: #86efac; }
+    .log-out { color: #38bdf8; }
+    .log-sys { color: #94a3b8; }
+
+    .cmd-input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .cmd-input-row input {
+      flex: 1;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--silver-line);
+      background: #071022;
+      color: var(--text-main);
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+
+    .cmd-input-row button {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: linear-gradient(135deg, #1d4ed8, #0f2956);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Tabla de protocolo de comandos */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--silver-line);
+      border-radius: 16px;
+      padding: 1.65rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 1rem;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 197, 255, 0.15);
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem; }
+    th, td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(148, 197, 255, 0.1); }
+    th { background: rgba(5, 10, 20, 0.85); color: var(--blue-glow); text-transform: uppercase; font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+    code { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; padding: 0.2rem 0.5rem; border-radius: 5px; font-family: monospace; }
+    .btn-try {
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--silver-line);
+      background: rgba(15, 29, 58, 0.8);
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .btn-try:hover { border-color: var(--blue-glow); color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orb"></div>
+
+  <div class="container">
+    <!-- Barra superior -->
+    <div class="nav-top">
+      <div class="brand-mini">
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+          <path d="M16 2L28.5 9.2V22.8L16 30L3.5 22.8V9.2L16 2Z" stroke="#38BDF8" stroke-width="2.4" fill="rgba(56,189,248,0.15)"/>
+          <path d="M16 8L22 19H10L16 8Z" fill="#BAE6FD"/>
+        </svg>
+        <span>JEM-ALCHEMIST // IOT &amp; BLUETOOTH SERIAL 3D</span>
+      </div>
+      <a href="../index.html" class="btn-back">← Volver al inicio</a>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero-card">
+      <div class="hero-top-flex">
+        <div>
+          <div class="badge-cortesia">
+            <span class="dot-live"></span>
+            Cortesía Jem-Alchemist
+          </div>
+          <h1>Placa Entrenadora 3D · Bluetooth Serial</h1>
+          <p>
+            Simulador hardware 3D con <strong>4 LEDs, Display OLED, 3 pulsadores táctiles y barra de potencia/PWM</strong> controlable mediante comandos de texto desde la app <strong>Serial Bluetooth Terminal</strong> de Android o desde la consola integrada.
+          </p>
+        </div>
+
+        <div class="bt-connect-box">
+          <button id="btnConectarBT" class="btn-bt" onclick="conectarSerialBluetooth()">
+            📡 Conectar Bluetooth Serial
+          </button>
+          <span id="estadoBT" class="bt-status">Modo simulación local activo</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visor 3D + Terminal de Comandos -->
+    <div class="main-grid">
+      <div class="viewer-panel">
+        <canvas id="placa3d"></canvas>
+        <div class="viewer-hint">
+          <span>🖱️ Arrastra para rotar la placa 3D · Rueda para zoom</span>
+          <span>Haz clic en los botones de abajo o envía comandos</span>
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <h2 class="panel-title">Controles Hardware &amp; Estado 3D</h2>
+
+        <div class="hw-controls">
+          <div class="led-row">
+            <button id="btnLed1" class="btn-led-toggle" onclick="procesarComando('LED1:TOGGLE')">LED 1 (Rojo)</button>
+            <button id="btnLed2" class="btn-led-toggle" onclick="procesarComando('LED2:TOGGLE')">LED 2 (Verde)</button>
+            <button id="btnLed3" class="btn-led-toggle" onclick="procesarComando('LED3:TOGGLE')">LED 3 (Azul)</button>
+            <button id="btnLed4" class="btn-led-toggle" onclick="procesarComando('LED4:TOGGLE')">LED 4 (Ámbar)</button>
+          </div>
+
+          <div class="led-row" style="grid-template-columns: repeat(3, 1fr);">
+            <button class="btn-led-toggle" onclick="pulsarBotonPlaca(1)">Pulsador SW1</button>
+            <button class="btn-led-toggle" onclick="pulsarBotonPlaca(2)">Pulsador SW2</button>
+            <button class="btn-led-toggle" onclick="pulsarBotonPlaca(3)">Pulsador SW3</button>
+          </div>
+
+          <div class="slider-box">
+            <label><span>Barra de Desplazamiento / Nivel PWM</span><strong id="lblBarra">65%</strong></label>
+            <input type="range" id="sliderPWM" min="0" max="100" value="65" oninput="cambiarBarraDesdeWeb(this.value)" />
+          </div>
+        </div>
+
+        <h2 class="panel-title">Consola Bluetooth Serial (RX / TX)</h2>
+        <div id="terminalLog" class="terminal-box">
+          <div class="log-sys">[SYS] Placa 3D Jem-Alchemist lista. Esperando comandos...</div>
+        </div>
+
+        <div class="cmd-input-row">
+          <input type="text" id="inputCmd" placeholder="Escribe comando (ej: LCD:HOLA o LED1:1)" onkeydown="if(event.key==='Enter') enviarDesdeInput()" />
+          <button onclick="enviarDesdeInput()">Enviar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de protocolo compatible con app Android Bluetooth Serial -->
+    <section class="section-card">
+      <h2 class="panel-title">Protocolo de Comandos (Compatible con Android Serial Bluetooth Terminal)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Comando (Texto + Salto de línea)</th>
+              <th>Acción en el Modelo 3D</th>
+              <th>Prueba rápida</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>LED1:1</code> / <code>LED1:0</code> (hasta <code>LED4</code>)</td>
+              <td>Enciende (1) o apaga (0) el LED correspondiente en la placa 3D.</td>
+              <td><button class="btn-try" onclick="procesarComando('LED1:1')">Probar LED1:1</button></td>
+            </tr>
+            <tr>
+              <td><code>ALL:1</code> / <code>ALL:0</code></td>
+              <td>Enciende o apaga los 4 LEDs y la barra de nivel simultáneamente.</td>
+              <td><button class="btn-try" onclick="procesarComando('ALL:1')">Probar ALL:1</button></td>
+            </tr>
+            <tr>
+              <td><code>LCD:TU TEXTO</code></td>
+              <td>Muestra el mensaje en tiempo real dentro del Display OLED 3D.</td>
+              <td><button class="btn-try" onclick="procesarComando('LCD:JEM-ALCHEMIST')">Probar LCD</button></td>
+            </tr>
+            <tr>
+              <td><code>BAR:0</code> hasta <code>BAR:100</code></td>
+              <td>Mueve la barra de desplazamiento 3D y ajusta el porcentaje PWM.</td>
+              <td><button class="btn-try" onclick="procesarComando('BAR:90')">Probar BAR:90</button></td>
+            </tr>
+            <tr>
+              <td><code>BTN1</code> / <code>BTN2</code> / <code>BTN3</code></td>
+              <td>Simula la pulsación física de los micro-interruptores SW1, SW2 o SW3.</td>
+              <td><button class="btn-try" onclick="pulsarBotonPlaca(2)">Probar SW2</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- ESTADO DEL HARDWARE 3D ---
+    const estadoPlaca = {
+      leds: [true, false, true, false],
+      botones: [false, false, false],
+      barra: 65,
+      textoLCD: "BT SERIAL OK",
+      subtextoLCD: "JEM-ALCHEMIST 3D"
+    };
+
+    let puertoSerial = null;
+    let writerSerial = null;
+
+    function agregarLog(texto, tipo = 'sys') {
+      const box = document.getElementById('terminalLog');
+      const div = document.createElement('div');
+      div.className = `log-${tipo}`;
+      const hora = new Date().toLocaleTimeString('es-ES', { hour12: false });
+      div.textContent = `[${hora}] ${texto}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // --- CONEXIÓN WEB SERIAL (BLUETOOTH SPP / COM EN CHROME/EDGE) ---
+    async function conectarSerialBluetooth() {
+      if (!('serial' in navigator)) {
+        alert('Tu navegador no soporta Web Serial. Usa Google Chrome o Microsoft Edge en PC, o prueba los comandos directamente en la consola.');
+        return;
+      }
+      try {
+        puertoSerial = await navigator.serial.requestPort();
+        await puertoSerial.open({ baudRate: 9600 });
+        document.getElementById('btnConectarBT').textContent = '✓ Bluetooth Conectado';
+        document.getElementById('btnConectarBT').classList.add('conectado');
+        document.getElementById('estadoBT').textContent = 'Conectado a 9600 baudios (RX/TX activo)';
+        agregarLog('Puerto Bluetooth Serial abierto correctamente.', 'sys');
+
+        const textEncoder = new TextEncoderStream();
+        textEncoder.readable.pipeTo(puertoSerial.writable);
+        writerSerial = textEncoder.writable.getWriter();
+
+        leerDatosSerial();
+      } catch (err) {
+        agregarLog('Conexión cancelada o puerto ocupado.', 'sys');
+      }
+    }
+
+    async function leerDatosSerial() {
+      const textDecoder = new TextDecoderStream();
+      puertoSerial.readable.pipeTo(textDecoder.writable);
+      const reader = textDecoder.readable.getReader();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lineas = buffer.split(/\r?\n/);
+          buffer = lineas.pop();
+          lineas.forEach(linea => {
+            if (linea.trim()) procesarComando(linea.trim(), true);
+          });
+        }
+      } catch (e) {
+        agregarLog('Desconectado del dispositivo Bluetooth.', 'sys');
+      }
+    }
+
+    async function enviarPorBluetooth(msg) {
+      if (writerSerial) {
+        await writerSerial.write(msg + '\n');
+        agregarLog(`TX → ${msg}`, 'out');
+      }
+    }
+
+    // --- INTÉRPRETE DE COMANDOS ---
+    function procesarComando(rawCmd, desdeExterno = false) {
+      const cmd = rawCmd.trim();
+      const upper = cmd.toUpperCase();
+      agregarLog(`${desdeExterno ? 'RX ←' : 'CMD →'} ${cmd}`, desdeExterno ? 'in' : 'out');
+
+      if (upper.startsWith('LED')) {
+        const num = parseInt(upper.charAt(3)) - 1;
+        const accion = upper.split(':')[1];
+        if (num >= 0 && num < 4) {
+          if (accion === '1' || accion === 'ON') estadoPlaca.leds[num] = true;
+          else if (accion === '0' || accion === 'OFF') estadoPlaca.leds[num] = false;
+          else if (accion === 'TOGGLE') estadoPlaca.leds[num] = !estadoPlaca.leds[num];
+          estadoPlaca.subtextoLCD = `LED ${num + 1}: ${estadoPlaca.leds[num] ? 'ENCENDIDO' : 'APAGADO'}`;
+        }
+      } else if (upper === 'ALL:1' || upper === 'ALL:ON') {
+        estadoPlaca.leds = [true, true, true, true];
+        estadoPlaca.barra = 100;
+        estadoPlaca.subtextoLCD = "TODOS LOS LEDS ON";
+      } else if (upper === 'ALL:0' || upper === 'ALL:OFF') {
+        estadoPlaca.leds = [false, false, false, false];
+        estadoPlaca.barra = 0;
+        estadoPlaca.subtextoLCD = "SISTEMA EN REPOSO";
+      } else if (upper.startsWith('LCD:')) {
+        estadoPlaca.textoLCD = cmd.substring(4).slice(0, 16) || " ";
+      } else if (upper.startsWith('BAR:')) {
+        const val = Math.max(0, Math.min(100, parseInt(upper.split(':')[1]) || 0));
+        estadoPlaca.barra = val;
+        estadoPlaca.subtextoLCD = `NIVEL PWM: ${val}%`;
+      } else if (upper === 'BTN1' || upper === 'BTN2' || upper === 'BTN3') {
+        pulsarBotonPlaca(parseInt(upper.charAt(3)));
+        return;
+      }
+
+      sincronizarUI();
+    }
+
+    function pulsarBotonPlaca(num) {
+      const idx = num - 1;
+      estadoPlaca.botones[idx] = true;
+      estadoPlaca.subtextoLCD = `PULSADOR SW${num} ACTIVO`;
+      enviarPorBluetooth(`SW${num}:PRESSED`);
+      agregarLog(`Evento placa → SW${num}:PRESSED`, 'in');
+      setTimeout(() => { estadoPlaca.botones[idx] = false; }, 320);
+    }
+
+    function cambiarBarraDesdeWeb(val) {
+      estadoPlaca.barra = parseInt(val);
+      estadoPlaca.subtextoLCD = `NIVEL PWM: ${val}%`;
+      document.getElementById('lblBarra').textContent = `${val}%`;
+      enviarPorBluetooth(`BAR:${val}`);
+    }
+
+    function enviarDesdeInput() {
+      const inp = document.getElementById('inputCmd');
+      if (!inp.value.trim()) return;
+      procesarComando(inp.value.trim(), false);
+      enviarPorBluetooth(inp.value.trim());
+      inp.value = '';
+    }
+
+    function sincronizarUI() {
+      const clases = ['on-red', 'on-green', 'on-blue', 'on-yellow'];
+      estadoPlaca.leds.forEach((encendido, i) => {
+        const btn = document.getElementById(`btnLed${i + 1}`);
+        btn.classList.toggle(clases[i], encendido);
+      });
+      document.getElementById('sliderPWM').value = estadoPlaca.barra;
+      document.getElementById('lblBarra').textContent = `${estadoPlaca.barra}%`;
+    }
+
+    // --- MOTOR 3D ISOMÉTRICO EN CANVAS ---
+    const canvas = document.getElementById('placa3d');
+    const ctx = canvas.getContext('2d');
+    let rotY = -0.32;
+    let rotX = 0.58;
+    let zoom = 1.05;
+    let arrastrando = false;
+    let prevX = 0, prevY = 0;
+
+    function ajustarCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener('resize', ajustarCanvas);
+    ajustarCanvas();
+
+    canvas.addEventListener('pointerdown', e => { arrastrando = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener('pointerup', () => arrastrando = false);
+    window.addEventListener('pointermove', e => {
+      if (!arrastrando) return;
+      rotY += (e.clientX - prevX) * 0.01;
+      rotX += (e.clientY - prevY) * 0.01;
+      rotX = Math.max(0.15, Math.min(1.25, rotX));
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom = Math.max(0.7, Math.min(1.6, zoom - e.deltaY * 0.001));
+    }, { passive: false });
+
+    function proj(x, y, z, w, h) {
+      // y es altura vertical (negativo hacia arriba)
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const fov = 520 * zoom;
+      const s = fov / (fov + z2 + 340);
+      return { sx: w / 2 + x1 * s, sy: h / 2 + y2 * s, s };
+    }
+
+    function dibujarCaja3D(x1, x2, y1, y2, z1, z2, colTop, colFront, colSide, w, h) {
+      // Cara superior (y1 es arriba)
+      const p1 = proj(x1, y1, z1, w, h), p2 = proj(x2, y1, z1, w, h);
+      const p3 = proj(x2, y1, z2, w, h), p4 = proj(x1, y1, z2, w, h);
+      // Cara inferior (y2 es abajo)
+      const b1 = proj(x1, y2, z1, w, h), b2 = proj(x2, y2, z1, w, h);
+      const b3 = proj(x2, y2, z2, w, h), b4 = proj(x1, y2, z2, w, h);
+
+      // Lateral derecho o izquierdo según rotación
+      ctx.beginPath();
+      if (Math.sin(rotY) >= 0) {
+        ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p4.sx, p4.sy); ctx.lineTo(b4.sx, b4.sy); ctx.lineTo(b1.sx, b1.sy);
+      } else {
+        ctx.moveTo(p2.sx, p2.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(b3.sx, b3.sy); ctx.lineTo(b2.sx, b2.sy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = colSide;
+      ctx.fill();
+
+      // Cara frontal (z2)
+      ctx.beginPath();
+      ctx.moveTo(p4.sx, p4.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(b3.sx, b3.sy); ctx.lineTo(b4.sx, b4.sy);
+      ctx.closePath();
+      ctx.fillStyle = colFront;
+      ctx.fill();
+
+      // Cara superior
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy);
+      ctx.closePath();
+      ctx.fillStyle = colTop;
+      ctx.fill();
+    }
+
+    function renderPlaca3D() {
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Base PCB Azul Metalizado Oscuro
+      dibujarCaja3D(-190, 190, 0, 14, -120, 120, "#0f2956", "#091836", "#061024", w, h);
+
+      // Borde dorado PCB
+      const c1 = proj(-186, -0.5, -116, w, h), c2 = proj(186, -0.5, -116, w, h);
+      const c3 = proj(186, -0.5, 116, w, h), c4 = proj(-186, -0.5, 116, w, h);
+      ctx.beginPath();
+      ctx.moveTo(c1.sx, c1.sy); ctx.lineTo(c2.sx, c2.sy); ctx.lineTo(c3.sx, c3.sy); ctx.lineTo(c4.sx, c4.sy);
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 2. Módulo Bluetooth HC-05 / ESP32 (esquina superior izquierda)
+      dibujarCaja3D(-165, -85, -12, 0, -95, -35, "#1e293b", "#0f172a", "#090d16", w, h);
+      dibujarCaja3D(-158, -105, -15, -12, -88, -42, "#cbd5e1", "#94a3b8", "#64748b", w, h); // Blindaje metálico
+
+      // 3. Display OLED 3D (parte superior derecha)
+      dibujarCaja3D(-45, 165, -10, 0, -98, -22, "#1e293b", "#0f172a", "#090d16", w, h);
+      // Pantalla activa OLED
+      const o1 = proj(-36, -10.5, -90, w, h), o2 = proj(156, -10.5, -90, w, h);
+      const o3 = proj(156, -10.5, -30, w, h), o4 = proj(-36, -10.5, -30, w, h);
+      ctx.beginPath();
+      ctx.moveTo(o1.sx, o1.sy); ctx.lineTo(o2.sx, o2.sy); ctx.lineTo(o3.sx, o3.sy); ctx.lineTo(o4.sx, o4.sy);
+      ctx.closePath();
+      ctx.fillStyle = "#031526";
+      ctx.fill();
+
+      // Texto dentro del Display OLED 3D
+      const centroOLED = proj(60, -11, -60, w, h);
+      ctx.save();
+      ctx.translate(centroOLED.sx, centroOLED.sy);
+      ctx.rotate(rotY * 0.35);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = `bold ${Math.round(14 * centroOLED.s)}px Consolas, monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText(estadoPlaca.textoLCD, 0, -3 * centroOLED.s);
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = `${Math.round(9 * centroOLED.s)}px Consolas, monospace`;
+      ctx.fillText(estadoPlaca.subtextoLCD, 0, 12 * centroOLED.s);
+      ctx.restore();
+
+      // 4. Barra de desplazamiento / Nivel PWM (centro de la placa)
+      dibujarCaja3D(-165, 165, -6, 0, -5, 22, "#1e293b", "#0f172a", "#090d16", w, h);
+      const anchoBarra = -160 + (320 * (estadoPlaca.barra / 100));
+      if (estadoPlaca.barra > 0) {
+        dibujarCaja3D(-160, anchoBarra, -8, -6, -1, 18, "#38bdf8", "#0284c7", "#0369a1", w, h);
+      }
+
+      // 5. Cuatro LEDs 3D (abajo izquierda)
+      const colsLedOn  = ["#ef4444", "#22c55e", "#3b82f6", "#eab308"];
+      const colsLedOff = ["#450a0a", "#052e16", "#172554", "#422006"];
+      for (let i = 0; i < 4; i++) {
+        const lx = -150 + i * 42;
+        const on = estadoPlaca.leds[i];
+        dibujarCaja3D(lx - 11, lx + 11, -16, 0, 52, 74, on ? colsLedOn[i] : colsLedOff[i], colsLedOff[i], colsLedOff[i], w, h);
+        if (on) {
+          const glowPt = proj(lx, -14, 63, w, h);
+          const grad = ctx.createRadialGradient(glowPt.sx, glowPt.sy, 2, glowPt.sx, glowPt.sy, 28 * glowPt.s);
+          grad.addColorStop(0, colsLedOn[i]);
+          grad.addColorStop(1, "transparent");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(glowPt.sx, glowPt.sy, 28 * glowPt.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 6. Tres Pulsadores SW1, SW2, SW3 (abajo derecha)
+      for (let j = 0; j < 3; j++) {
+        const bx = 45 + j * 48;
+        const pulsado = estadoPlaca.botones[j];
+        dibujarCaja3D(bx - 14, bx + 14, -6, 0, 50, 78, "#cbd5e1", "#94a3b8", "#64748b", w, h);
+        dibujarCaja3D(bx - 8, bx + 8, pulsado ? -8 : -13, -6, 56, 72, pulsado ? "#38bdf8" : "#1e293b", "#0f172a", "#090d16", w, h);
+      }
+
+      requestAnimationFrame(renderPlaca3D);
+    }
+
+    sincronizarUI();
+    renderPlaca3D();
+  </script>
+</body>
+</html>

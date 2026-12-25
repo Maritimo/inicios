@@ -40,5 +40,18 @@
     "descripcion": "Calculadora de voltaje, corriente, potencia y calibre de cable según amperios y distancia.",
     "archivo": "paginas/ley-ohm-cables.html",
     "etiqueta": "Electricidad"
+  },
+  {
+    "titulo": "Placa 3D Bluetooth Serial",
+    "descripcion": "Entrenador electrónico 3D con LEDs, Display OLED, botones y barra controlables por comandos Bluetooth Serial.",
+    "archivo": "paginas/placa-bluetooth-3d.html",
+    "etiqueta": "IoT & 3D"
   }
+  {
+  "titulo": "Control ESP32 BLE UART",
+  "descripcion": "Panel de control Web Bluetooth para ESP32-C3 con LED, OLED, BMP280 y alertas de pulsador.",
+  "archivo": "paginas/esp32-ble.html",
+  "etiqueta": "MicroPython BLE"
+}
+
 ]
